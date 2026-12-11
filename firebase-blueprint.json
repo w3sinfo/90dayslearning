@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile, settings, learning track, and goals for the 90-day command center.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "college": { "type": "string", "maxLength": 150 },
+        "program": { "type": "string", "maxLength": 100 },
+        "resumeProgress": { "type": "number" },
+        "portfolioUrl": { "type": "string", "maxLength": 500 },
+        "learningTrack": {
+          "type": "string",
+          "enum": ["web-dev", "data-analytics", "machine-learning", "python", "cybersecurity", "ui-ux", "android", "dsa", "cloud-devops"]
+        },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+        "dailyReminders": { "type": "boolean" },
+        "revisionReminders": { "type": "boolean" },
+        "startDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "dailyFocusMinutes": { "type": "number" },
+        "dailyPracticeQuestions": { "type": "number" },
+        "targetOutcome": { "type": "string", "maxLength": 200 },
+        "skills": { "type": "array" },
+        "streakFreezes": { "type": "number" },
+        "xpSpent": { "type": "number" },
+        "claimedFreezeMilestones": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "learningTrack", "language", "theme", "startDate", "dailyFocusMinutes", "createdAt", "updatedAt"]
+    },
+    "DailyProgress": {
+      "title": "DailyProgress",
+      "description": "Daily status, tasks, reflection notes, focus minutes, quiz rewards, streak freeze, and customizations for a specific day (1-90).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dayNumber": { "type": "number" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["pending", "done", "partial", "missed"] },
+        "completedTasks": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 5000 },
+        "focusMinutes": { "type": "number" },
+        "practiceCount": { "type": "number" },
+        "quizScore": { "type": "number" },
+        "quizXpEarned": { "type": "number" },
+        "quizCompletedAt": { "type": "string", "maxLength": 10 },
+        "streakFrozen": { "type": "boolean" },
+        "mockInterviewDone": { "type": "boolean" },
+        "customTopic": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "dayNumber", "date", "status", "completedTasks", "notes", "focusMinutes", "practiceCount", "createdAt", "updatedAt"]
+    },
+    "NoteItem": {
+      "title": "NoteItem",
+      "description": "Personal study note and learning journal entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 15000 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "dayNumber": { "type": "number" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "content", "topic", "date", "createdAt", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Spaced-repetition flashcard with SM-2 scheduling fields.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "question": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "answer": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "interval": { "type": "number" },
+        "easeFactor": { "type": "number" },
+        "repetitions": { "type": "number" },
+        "nextReview": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "lastReviewed": { "type": "string", "maxLength": 10 },
+        "lastRating": { "type": "string", "enum": ["again", "good", "easy", "none"] },
+        "reviewCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "question", "answer", "topic", "interval", "easeFactor", "repetitions", "nextReview", "reviewCount", "createdAt", "updatedAt"]
+    },
+    "ResourceItem": {
+      "title": "ResourceItem",
+      "description": "Saved external learning resource link and category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "category": { "type": "string", "enum": ["Documentation", "Video", "Article", "Course", "Tool"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "url", "category", "createdAt", "updatedAt"]
+    },
+    "ProjectItem": {
+      "title": "ProjectItem",
+      "description": "Weekly project deliverable tracked over the 13-week roadmap.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "week": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Not Started", "In Progress", "Done"] },
+        "deadline": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "repoUrl": { "type": "string", "maxLength": 500 },
+        "liveUrl": { "type": "string", "maxLength": 500 },
+        "learnings": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "week", "title", "status", "deadline", "createdAt", "updatedAt"]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Completed Pomodoro focus or break session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mode": { "type": "string", "enum": ["focus", "short-break", "long-break"] },
+        "durationMinutes": { "type": "number" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "mode", "durationMinutes", "date", "topic", "completedAt"]
+    },
+    "InternshipApplication": {
+      "title": "InternshipApplication",
+      "description": "Internship or job application entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "company": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Wishlist", "Applied", "Assignment", "Interview", "Offer", "Rejected"] },
+        "appliedDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "followUpDate": { "type": "string", "maxLength": 10 },
+        "link": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "company", "role", "status", "appliedDate", "createdAt", "updatedAt"]
+    },
+    "WeeklyReview": {
+      "title": "WeeklyReview",
+      "description": "Weekly retrospective reflection for weeks 1-13.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "week": { "type": "number" },
+        "biggestWin": { "type": "string", "maxLength": 2000 },
+        "challenges": { "type": "string", "maxLength": 2000 },
+        "nextWeekGoal": { "type": "string", "maxLength": 2000 },
+        "confidence": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "week", "biggestWin", "challenges", "nextWeekGoal", "confidence", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account document containing profile, preferences, learning track, goals, and skill metrics."
+    },
+    "/users/{uid}/dailyProgress/{dayId}": {
+      "schema": { "$ref": "#/entities/DailyProgress" },
+      "description": "Per-day progress records (day-1 to day-90) owned by the user."
+    },
+    "/users/{uid}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteItem" },
+      "description": "User's personal study notes and learning journal entries."
+    },
+    "/users/{uid}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "User's spaced-repetition flashcards."
+    },
+    "/users/{uid}/resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/ResourceItem" },
+      "description": "User's categorized learning resources."
+    },
+    "/users/{uid}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectItem" },
+      "description": "User's 13-week project deliverables."
+    },
+    "/users/{uid}/focusSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Completed Pomodoro timer sessions."
+    },
+    "/users/{uid}/internships/{appId}": {
+      "schema": { "$ref": "#/entities/InternshipApplication" },
+      "description": "Internship and job application pipeline entries."
+    },
+    "/users/{uid}/weeklyReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/WeeklyReview" },
+      "description": "Weekly retrospective reviews."
+    }
+  }
+}

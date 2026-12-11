@@ -1,0 +1,6 @@
+{
+  "name": "90 Day Learning Command Center",
+  "description": "A production-ready 90-day learning productivity SaaS command center with Firebase sync, 9 structured tracks, Pomodoro timer, spaced-repetition flashcards, analytics, and PWA support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
