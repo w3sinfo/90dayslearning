@@ -15,7 +15,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import {getTrackRoadmap} from '@/data/roadmaps';
+import {getTrackRoadmap, TRACKS} from '@/data/roadmaps';
 import {
   CatchUpDayPlan,
   DailyProgress,
@@ -49,6 +49,31 @@ export const DEFAULT_SKILLS: SkillMetric[] = [
   {name: 'Interview Prep', start: 1, current: 2, target: 4},
 ];
 
+const PENDING_TRACK_STORAGE_KEY = 'cc_pending_learning_track';
+
+export function setPendingLearningTrack(trackId: TrackId) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PENDING_TRACK_STORAGE_KEY, trackId);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function consumePendingLearningTrack(): TrackId {
+  if (typeof window === 'undefined') return 'web-dev';
+  try {
+    const raw = window.localStorage.getItem(PENDING_TRACK_STORAGE_KEY);
+    if (raw && TRACKS.some((t) => t.id === raw)) {
+      window.localStorage.removeItem(PENDING_TRACK_STORAGE_KEY);
+      return raw as TrackId;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'web-dev';
+}
+
 export function buildInitialUserProfile(fbUser: FirebaseUser): UserProfile {
   return {
     uid: fbUser.uid,
@@ -59,7 +84,7 @@ export function buildInitialUserProfile(fbUser: FirebaseUser): UserProfile {
     program: 'Self-Directed Cohort',
     resumeProgress: 20,
     portfolioUrl: '',
-    learningTrack: 'web-dev',
+    learningTrack: consumePendingLearningTrack(),
     language: 'en',
     theme: 'light',
     dailyReminders: true,
@@ -165,6 +190,15 @@ export async function updateUserProfile(
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
+}
+
+export async function switchLearningTrack(
+  uid: string,
+  trackId: TrackId,
+  startDate: string,
+): Promise<void> {
+  await updateUserProfile(uid, {learningTrack: trackId});
+  await seedWeeklyProjects(uid, trackId, startDate);
 }
 
 export async function upsertDailyProgress(

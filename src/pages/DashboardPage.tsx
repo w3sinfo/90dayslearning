@@ -11,11 +11,12 @@ import {
   Zap,
 } from 'lucide-react';
 import {useApp, useTrackRoadmap} from '@/context/AuthContext';
-import {getTrackDefinition} from '@/data/roadmaps';
+import {getTrackDefinition, TRACKS} from '@/data/roadmaps';
 import {getDailyMotivation, getLearningRecommendations} from '@/lib/calculations';
-import {upsertDailyProgress} from '@/lib/firebase/firestore';
+import {switchLearningTrack, upsertDailyProgress} from '@/lib/firebase/firestore';
 import {t} from '@/lib/i18n';
 import {addDaysISO, cn, getTodayISO} from '@/lib/utils';
+import {TrackId} from '@/types';
 import {WeeklyPerformanceChart, XpGrowthAreaChart} from '@/components/charts/DashboardCharts';
 import {NavRoute} from '@/components/layout/AppShell';
 import {DailyKnowledgeQuiz} from '@/components/quiz/DailyKnowledgeQuiz';
@@ -29,6 +30,7 @@ export function DashboardPage({onNavigate}: {onNavigate: (route: NavRoute) => vo
   const [mentorReply, setMentorReply] = useState('');
   const [mentorError, setMentorError] = useState('');
   const [askingMentor, setAskingMentor] = useState(false);
+  const [switchingCourse, setSwitchingCourse] = useState(false);
 
   if (!userDoc || !stats) return null;
 
@@ -100,13 +102,38 @@ export function DashboardPage({onNavigate}: {onNavigate: (route: NavRoute) => vo
             <p className="max-w-2xl text-sm text-slate-200">
               “{getDailyMotivation(stats.currentDay)}”
             </p>
-            <div className="pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button
                 onClick={() => onNavigate('tracker')}
                 className="bg-white text-navy-950 hover:bg-slate-100"
               >
                 Log Day {stats.currentDay} Progress <ArrowRight className="h-4 w-4" />
               </Button>
+              <div className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3 backdrop-blur-xs">
+                <span className="text-[11px] font-semibold text-sky-200">Course:</span>
+                <select
+                  value={userDoc.learningTrack}
+                  disabled={switchingCourse}
+                  onChange={async (e) => {
+                    const nextTrack = e.target.value as TrackId;
+                    if (nextTrack === userDoc.learningTrack) return;
+                    setSwitchingCourse(true);
+                    try {
+                      await switchLearningTrack(userDoc.uid, nextTrack, userDoc.startDate);
+                    } finally {
+                      setSwitchingCourse(false);
+                    }
+                  }}
+                  aria-label="Select active course"
+                  className="min-h-[38px] cursor-pointer bg-transparent pr-1 text-xs font-semibold text-white focus:outline-none disabled:opacity-60"
+                >
+                  {TRACKS.map((tr) => (
+                    <option key={tr.id} value={tr.id} className="bg-navy-900 text-white">
+                      {tr.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 

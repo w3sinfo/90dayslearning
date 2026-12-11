@@ -32,7 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import {useApp, useTrackRoadmap} from '@/context/AuthContext';
-import {getTrackDefinition} from '@/data/roadmaps';
+import {getTrackDefinition, TRACKS} from '@/data/roadmaps';
 import {SandboxLanguage} from '@/data/sandboxChallenges';
 import {
   removeDocItem,
@@ -41,6 +41,7 @@ import {
   saveNote,
   saveResource,
   saveStudyGuide,
+  switchLearningTrack,
   updateStudyGuideBlocks,
 } from '@/lib/firebase/firestore';
 import {cn, getTodayISO} from '@/lib/utils';
@@ -50,6 +51,7 @@ import {
   MentorSource,
   SavedStudyGuide,
   StudyGuideData,
+  TrackId,
 } from '@/types';
 import {VoiceInterviewPanel} from '@/components/mentor/VoiceInterviewPanel';
 import {Button, Card, Input, ProgressBar, Select, Textarea} from '@/components/ui/primitives';
@@ -954,7 +956,25 @@ export function MentorPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="w-full sm:w-72">
+          <div className="w-full sm:w-48">
+            <Select
+              value={userDoc.learningTrack}
+              onChange={(e) => {
+                const next = e.target.value as TrackId;
+                if (next !== userDoc.learningTrack) {
+                  void switchLearningTrack(userDoc.uid, next, userDoc.startDate);
+                }
+              }}
+              aria-label="Select course"
+            >
+              {TRACKS.map((tr) => (
+                <option key={tr.id} value={tr.id}>
+                  {tr.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="w-full sm:w-64">
             <Select
               value={selectedDay}
               onChange={(e) => setSelectedDay(Number(e.target.value))}

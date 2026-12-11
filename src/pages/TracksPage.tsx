@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {CheckCircle2, Compass} from 'lucide-react';
 import {TRACKS} from '@/data/roadmaps';
 import {useApp} from '@/context/AuthContext';
-import {seedWeeklyProjects, updateUserProfile} from '@/lib/firebase/firestore';
+import {switchLearningTrack} from '@/lib/firebase/firestore';
 import {TrackId} from '@/types';
 import {cn} from '@/lib/utils';
 import {Button, Card, StatusLabel} from '@/components/ui/primitives';
@@ -10,28 +10,28 @@ import {Button, Card, StatusLabel} from '@/components/ui/primitives';
 export function TracksPage() {
   const {userDoc} = useApp();
   const [previewTrack, setPreviewTrack] = useState<TrackId>(userDoc?.learningTrack ?? 'web-dev');
-  const [switching, setSwitching] = useState(false);
+  const [switchingId, setSwitchingId] = useState<TrackId | null>(null);
 
   if (!userDoc) return null;
 
   const selectedTrackDef = TRACKS.find((t) => t.id === previewTrack)!;
 
   const activateTrack = async (trackId: TrackId) => {
-    setSwitching(true);
+    setSwitchingId(trackId);
+    setPreviewTrack(trackId);
     try {
-      await updateUserProfile(userDoc.uid, {learningTrack: trackId});
-      await seedWeeklyProjects(userDoc.uid, trackId, userDoc.startDate);
+      await switchLearningTrack(userDoc.uid, trackId, userDoc.startDate);
     } finally {
-      setSwitching(false);
+      setSwitchingId(null);
     }
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold">9 Structured Learning Tracks</h1>
+        <h1 className="font-display text-2xl font-bold">Select Course · 9 Learning Tracks</h1>
         <p className="text-sm text-slate-500">
-          Inspect any 90-day curriculum with weekly goals, assignments, mini-projects, and capstone.
+          Choose Web Development, Data Analytics, Machine Learning, or any other course with weekly goals, projects, and capstone.
         </p>
       </div>
 
@@ -39,26 +39,56 @@ export function TracksPage() {
         {TRACKS.map((track) => {
           const isActive = userDoc.learningTrack === track.id;
           const isViewing = previewTrack === track.id;
+          const isSwitchingThis = switchingId === track.id;
           return (
-            <button
+            <div
               key={track.id}
               onClick={() => setPreviewTrack(track.id)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setPreviewTrack(track.id);
+                }
+              }}
               className={cn(
-                'rounded-2xl border bg-white p-5 text-left transition-all dark:bg-slate-900',
+                'flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-5 text-left transition-all dark:bg-slate-900',
                 isViewing
                   ? 'border-electric-500 ring-2 ring-electric-500/20'
                   : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700',
               )}
             >
-              <div className="flex items-center justify-between gap-2">
-                <Compass className="h-5 w-5 text-electric-500" />
-                {isActive && <StatusLabel tone="success">Active Track</StatusLabel>}
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <Compass className="h-5 w-5 text-electric-500" />
+                  {isActive && <StatusLabel tone="success">Active Course</StatusLabel>}
+                </div>
+                <h2 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
+                  {track.name}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">{track.tagline}</p>
               </div>
-              <h2 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
-                {track.name}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-500">{track.tagline}</p>
-            </button>
+
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <span className="text-[11px] font-medium text-slate-400">
+                  {isViewing ? 'Viewing syllabus' : 'Click to preview'}
+                </span>
+                {!isActive && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={switchingId !== null}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void activateTrack(track.id);
+                    }}
+                  >
+                    {isSwitchingThis ? 'Selecting...' : 'Select Course'}
+                  </Button>
+                )}
+              </div>
+            </div>
           );
         })}
       </div>
@@ -74,8 +104,8 @@ export function TracksPage() {
             </p>
           </div>
           {userDoc.learningTrack !== previewTrack && (
-            <Button onClick={() => activateTrack(previewTrack)} disabled={switching}>
-              {switching ? 'Switching...' : 'Activate This Track'}
+            <Button onClick={() => void activateTrack(previewTrack)} disabled={switchingId !== null}>
+              {switchingId === previewTrack ? 'Switching...' : 'Select This Course'}
             </Button>
           )}
         </div>

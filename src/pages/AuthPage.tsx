@@ -14,7 +14,10 @@ import {
 import {CheckCircle2, Lock, Mail, RefreshCw, ShieldCheck} from 'lucide-react';
 import {auth} from '@/lib/firebase/client';
 import {useApp} from '@/context/AuthContext';
-import {Button, Card, Input} from '@/components/ui/primitives';
+import {TRACKS} from '@/data/roadmaps';
+import {setPendingLearningTrack} from '@/lib/firebase/firestore';
+import {TrackId} from '@/types';
+import {Button, Card, Input, Select} from '@/components/ui/primitives';
 
 type AuthMode = 'login' | 'register' | 'forgot';
 
@@ -37,6 +40,7 @@ export function AuthPage() {
   const {firebaseUser, needsVerification, authError, refreshVerification, resendVerification, logout} =
     useApp();
   const [mode, setMode] = useState<AuthMode>('login');
+  const [selectedCourse, setSelectedCourse] = useState<TrackId>('web-dev');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -122,6 +126,7 @@ export function AuthPage() {
     setError('');
     setInfo('');
     setGoogleLoading(true);
+    setPendingLearningTrack(selectedCourse);
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (e) {
@@ -144,6 +149,7 @@ export function AuthPage() {
   const handleRegister = async (vals: z.infer<typeof registerSchema>) => {
     setError('');
     setInfo('');
+    setPendingLearningTrack(selectedCourse);
     try {
       const cred = await createUserWithEmailAndPassword(auth, vals.email, vals.password);
       await updateProfile(cred.user, {displayName: vals.name});
@@ -362,6 +368,27 @@ export function AuthPage() {
                     {registerForm.formState.errors.password.message}
                   </p>
                 )}
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Select Course (90-Day Track)
+                </label>
+                <Select
+                  value={selectedCourse}
+                  onChange={(e) => {
+                    const next = e.target.value as TrackId;
+                    setSelectedCourse(next);
+                    setPendingLearningTrack(next);
+                  }}
+                  aria-label="Select course"
+                >
+                  {TRACKS.map((tr) => (
+                    <option key={tr.id} value={tr.id}>
+                      {tr.name}
+                    </option>
+                  ))}
+                </Select>
               </div>
 
               <Button type="submit" className="w-full" disabled={registerForm.formState.isSubmitting}>
