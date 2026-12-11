@@ -52,7 +52,7 @@ function CommandCenterRouter({
     <AppShell activeRoute={route} onNavigate={setRoute}>
       {route === 'dashboard' && <DashboardPage onNavigate={setRoute} />}
       {route === 'tracker' && <TrackerPage />}
-      {route === 'tracks' && <TracksPage />}
+      {route === 'tracks' && <TracksPage onNavigate={setRoute} />}
       {route === 'mentor' && (
         <MentorPage
           onOpenSandbox={(snippet) => {
@@ -75,7 +75,7 @@ function CommandCenterRouter({
       {route === 'community' && <CommunityPage />}
       {route === 'analytics' && <AnalyticsPage />}
       {route === 'achievements' && <AchievementsPage />}
-      {route === 'settings' && <SettingsPage />}
+      {route === 'settings' && <SettingsPage onNavigate={setRoute} />}
     </AppShell>
   );
 }

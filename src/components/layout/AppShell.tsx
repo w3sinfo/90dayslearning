@@ -253,7 +253,7 @@ export function AppShell({
 
           <div className="flex shrink-0 items-center gap-1.5">
             {userDoc && (
-              <div className="hidden items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/70 px-2.5 dark:border-slate-700/80 dark:bg-slate-800/70 md:inline-flex">
+              <div className="hidden items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/70 px-2.5 dark:border-slate-700/80 dark:bg-slate-800/70 sm:inline-flex">
                 <Compass className="h-3.5 w-3.5 shrink-0 text-electric-500" />
                 <select
                   value={userDoc.learningTrack}
