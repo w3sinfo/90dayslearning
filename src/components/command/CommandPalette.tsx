@@ -13,6 +13,7 @@ import {
   NotebookPen,
   Search,
   Timer,
+  Users,
   X,
 } from 'lucide-react';
 import {useApp, useTrackRoadmap} from '@/context/AuthContext';
@@ -40,7 +41,8 @@ const ROUTE_LIST: {route: NavRoute; label: string; meta: string; icon: React.Ele
   {route: 'focus', label: 'Pomodoro Focus Timer', meta: 'Timer & ambient soundscapes', icon: Timer},
   {route: 'flashcards', label: 'Spaced Repetition Flashcards', meta: 'SM-2 active recall deck', icon: Layers},
   {route: 'resources', label: 'Learning Resources', meta: 'Saved links & tools', icon: BookOpen},
-  {route: 'projects', label: 'Projects & Career Hub', meta: '13-week deliverables & job pipeline', icon: ArrowRight},
+  {route: 'projects', label: 'Projects & Career Hub', meta: '13-week deliverables, AI resume & job pipeline', icon: ArrowRight},
+  {route: 'community', label: 'Study Rooms & Leaderboard', meta: 'Live focus rooms & verified cohort XP ranks', icon: Users},
   {route: 'analytics', label: 'Analytics & Reports', meta: 'Charts, pace & CSV/PDF export', icon: ArrowRight},
   {route: 'achievements', label: 'Gamification & Milestones', meta: 'Badges, Streak Freezes & certificate', icon: ArrowRight},
   {route: 'settings', label: 'Profile & Settings', meta: 'Track, theme, language & goals', icon: ArrowRight},

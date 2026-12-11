@@ -7,6 +7,7 @@ import {
   getDocs,
   limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -16,15 +17,18 @@ import {
 } from 'firebase/firestore';
 import {getTrackRoadmap} from '@/data/roadmaps';
 import {
+  CatchUpDayPlan,
   DailyProgress,
   Flashcard,
   FocusSession,
   InternshipApplication,
+  LeaderboardEntry,
   MentorChatMessage,
   MentorMode,
   MentorThread,
   NoteItem,
   ProjectItem,
+  PublicPortfolio,
   ResourceItem,
   SavedStudyGuide,
   SkillMetric,
@@ -553,6 +557,7 @@ export async function saveMentorThread(
     id: String(m.id).slice(0, 64),
     role: m.role === 'model' ? ('model' as const) : ('user' as const),
     text: String(m.text).slice(0, 100000),
+    ...(m.imageLabel ? {imageLabel: String(m.imageLabel).slice(0, 140)} : {}),
     ...(Array.isArray(m.sources) && m.sources.length > 0
       ? {
           sources: m.sources.slice(0, 50).map((s) => ({
@@ -736,3 +741,156 @@ export function subscribeUserCollection<T extends Record<string, unknown>>(
     },
   );
 }
+
+export async function applyCatchUpReschedule(
+  uid: string,
+  startDate: string,
+  assignments: CatchUpDayPlan[],
+  progressMap: Record<number, DailyProgress>,
+): Promise<void> {
+  if (assignments.length === 0) return;
+  const batch = writeBatch(db);
+  for (const item of assignments) {
+    const dayNumber = Math.max(1, Math.min(90, Math.round(item.dayNumber)));
+    const dayId = `day-${dayNumber}`;
+    const ref = doc(db, 'users', uid, 'dailyProgress', dayId);
+    const existing = progressMap[dayNumber];
+    const cleanTopic = String(item.updatedTopic).trim().slice(0, 200);
+    if (existing) {
+      batch.update(ref, {
+        customTopic: cleanTopic,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.set(ref, {
+        id: dayId,
+        ownerId: uid,
+        dayNumber,
+        date: addDaysISO(startDate, dayNumber - 1),
+        status: 'pending',
+        completedTasks: [],
+        notes: '',
+        focusMinutes: 0,
+        practiceCount: 0,
+        customTopic: cleanTopic,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  }
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `users/${uid}/dailyProgress`);
+  }
+}
+
+export async function publishPublicPortfolio(
+  uid: string,
+  portfolio: Omit<PublicPortfolio, 'uid' | 'createdAt' | 'updatedAt'>,
+): Promise<void> {
+  const path = `publicPortfolios/${uid}`;
+  const ref = doc(db, 'publicPortfolios', uid);
+  const existingSnap = await getDoc(ref).catch(() => null);
+  const cleanPayload: Record<string, unknown> = {
+    uid,
+    displayName: portfolio.displayName.trim().slice(0, 100) || 'Learner',
+    trackName: portfolio.trackName.trim().slice(0, 120),
+    learningTrack: portfolio.learningTrack,
+    headline: portfolio.headline.trim().slice(0, 240),
+    summary: portfolio.summary.trim().slice(0, 3000),
+    doneDays: Math.max(0, Math.min(90, Math.round(portfolio.doneDays))),
+    currentStreak: Math.max(0, Math.min(90, Math.round(portfolio.currentStreak))),
+    totalXp: Math.max(0, Math.min(1000000, Math.round(portfolio.totalXp))),
+    levelName: portfolio.levelName.trim().slice(0, 80),
+    totalFocusHours: Math.max(0, Math.min(10000, Number(portfolio.totalFocusHours) || 0)),
+    skills: portfolio.skills.slice(0, 10).map((s) => ({
+      name: String(s.name).slice(0, 80),
+      start: Number(s.start) || 1,
+      current: Number(s.current) || 1,
+      target: Number(s.target) || 5,
+    })),
+    completedProjects: portfolio.completedProjects.slice(0, 20).map((p) => ({
+      title: String(p.title).slice(0, 160),
+      week: Number(p.week) || 1,
+      ...(p.repoUrl ? {repoUrl: String(p.repoUrl).slice(0, 500)} : {}),
+      ...(p.liveUrl ? {liveUrl: String(p.liveUrl).slice(0, 500)} : {}),
+      bullets: (p.bullets || []).slice(0, 6).map((b) => String(b).slice(0, 400)),
+      techStack: (p.techStack || []).slice(0, 12).map((t) => String(t).slice(0, 40)),
+    })),
+    isPublic: Boolean(portfolio.isPublic),
+    updatedAt: serverTimestamp(),
+  };
+  if (portfolio.photoURL) cleanPayload.photoURL = portfolio.photoURL.slice(0, 500);
+  if (portfolio.college) cleanPayload.college = portfolio.college.slice(0, 150);
+  if (portfolio.program) cleanPayload.program = portfolio.program.slice(0, 100);
+  if (portfolio.targetOutcome) cleanPayload.targetOutcome = portfolio.targetOutcome.slice(0, 200);
+
+  try {
+    if (existingSnap?.exists()) {
+      await updateDoc(ref, cleanPayload);
+    } else {
+      await setDoc(ref, {
+        ...cleanPayload,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function fetchPublicPortfolio(uid: string): Promise<PublicPortfolio | null> {
+  const path = `publicPortfolios/${uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'publicPortfolios', uid));
+    if (!snap.exists()) return null;
+    return snap.data() as PublicPortfolio;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function syncLeaderboardEntry(
+  uid: string,
+  entry: Omit<LeaderboardEntry, 'uid' | 'updatedAt'>,
+): Promise<void> {
+  const path = `publicLeaderboard/${uid}`;
+  const ref = doc(db, 'publicLeaderboard', uid);
+  const payload: Record<string, unknown> = {
+    uid,
+    displayName: entry.displayName.trim().slice(0, 100) || 'Learner',
+    learningTrack: entry.learningTrack,
+    trackName: entry.trackName.trim().slice(0, 120),
+    totalXp: Math.max(0, Math.min(1000000, Math.round(entry.totalXp))),
+    currentStreak: Math.max(0, Math.min(90, Math.round(entry.currentStreak))),
+    doneDays: Math.max(0, Math.min(90, Math.round(entry.doneDays))),
+    totalFocusHours: Math.max(0, Math.min(10000, Number(entry.totalFocusHours) || 0)),
+    levelName: entry.levelName.trim().slice(0, 80),
+    updatedAt: serverTimestamp(),
+  };
+  if (entry.photoURL) payload.photoURL = entry.photoURL.slice(0, 500);
+  try {
+    await setDoc(ref, payload, {merge: false});
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeLeaderboard(
+  cb: (entries: LeaderboardEntry[]) => void,
+  maxItems = 50,
+) {
+  const path = 'publicLeaderboard';
+  const q = query(collection(db, 'publicLeaderboard'), orderBy('totalXp', 'desc'), limit(maxItems));
+  return onSnapshot(
+    q,
+    (snap) => {
+      cb(snap.docs.map((d) => d.data() as LeaderboardEntry));
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, path);
+    },
+  );
+}
+

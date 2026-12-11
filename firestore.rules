@@ -93,6 +93,63 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidPublicPortfolio(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'trackName', 'learningTrack', 'headline',
+          'summary', 'doneDays', 'currentStreak', 'totalXp', 'levelName',
+          'totalFocusHours', 'skills', 'completedProjects', 'isPublic',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'photoURL', 'college', 'program', 'trackName',
+          'learningTrack', 'headline', 'summary', 'targetOutcome', 'doneDays',
+          'currentStreak', 'totalXp', 'levelName', 'totalFocusHours', 'skills',
+          'completedProjects', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == uid && data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        (!('college' in data) || (data.college is string && data.college.size() <= 150)) &&
+        (!('program' in data) || (data.program is string && data.program.size() <= 100)) &&
+        data.trackName is string && data.trackName.size() >= 1 && data.trackName.size() <= 120 &&
+        isValidTrack(data.learningTrack) &&
+        data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 240 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 3000 &&
+        (!('targetOutcome' in data) || (data.targetOutcome is string && data.targetOutcome.size() <= 200)) &&
+        data.doneDays is number && data.doneDays >= 0 && data.doneDays <= 90 &&
+        data.currentStreak is number && data.currentStreak >= 0 && data.currentStreak <= 90 &&
+        data.totalXp is number && data.totalXp >= 0 && data.totalXp <= 1000000 &&
+        data.levelName is string && data.levelName.size() >= 1 && data.levelName.size() <= 80 &&
+        data.totalFocusHours is number && data.totalFocusHours >= 0 && data.totalFocusHours <= 10000 &&
+        isValidSkillList(data.skills) &&
+        data.completedProjects is list && data.completedProjects.size() <= 20 &&
+        data.isPublic is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'learningTrack', 'trackName', 'totalXp',
+          'currentStreak', 'doneDays', 'totalFocusHours', 'levelName', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'photoURL', 'learningTrack', 'trackName', 'totalXp',
+          'currentStreak', 'doneDays', 'totalFocusHours', 'levelName', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == uid && data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        isValidTrack(data.learningTrack) &&
+        data.trackName is string && data.trackName.size() >= 1 && data.trackName.size() <= 120 &&
+        data.totalXp is number && data.totalXp >= 0 && data.totalXp <= 1000000 &&
+        data.currentStreak is number && data.currentStreak >= 0 && data.currentStreak <= 90 &&
+        data.doneDays is number && data.doneDays >= 0 && data.doneDays <= 90 &&
+        data.totalFocusHours is number && data.totalFocusHours >= 0 && data.totalFocusHours <= 10000 &&
+        data.levelName is string && data.levelName.size() >= 1 && data.levelName.size() <= 80 &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidTaskList(tasks) {
       return tasks is list && tasks.size() <= 20 && (
         tasks.size() == 0 || (tasks[0] is string && tasks[0].size() <= 200)
@@ -519,6 +576,46 @@ service cloud.firestore {
           parentUserExists(uid);
         allow delete: if isValidId(uid) && isValidId(guideId) && isOwner(uid);
       }
+    }
+
+    // ---- Shareable Public Portfolios (PII-free showcase) ----
+    match /publicPortfolios/{uid} {
+      allow get: if isValidId(uid) && (existing().isPublic == true || isOwner(uid));
+      allow list: if false;
+      allow create: if isValidId(uid) && isOwner(uid) &&
+        isValidPublicPortfolio(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) && isOwner(uid) &&
+        isValidPublicPortfolio(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'college', 'program', 'trackName',
+          'learningTrack', 'headline', 'summary', 'targetOutcome', 'doneDays',
+          'currentStreak', 'totalXp', 'levelName', 'totalFocusHours', 'skills',
+          'completedProjects', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isOwner(uid);
+    }
+
+    // ---- Shared Community Leaderboard (Verified Learners, No PII) ----
+    match /publicLeaderboard/{uid} {
+      allow get: if isValidId(uid) && isVerified();
+      allow list: if isVerified();
+      allow create: if isValidId(uid) && isOwner(uid) &&
+        isValidLeaderboardEntry(incoming(), uid) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) && isOwner(uid) &&
+        isValidLeaderboardEntry(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'learningTrack', 'trackName', 'totalXp',
+          'currentStreak', 'doneDays', 'totalFocusHours', 'levelName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isOwner(uid);
     }
   }
 }

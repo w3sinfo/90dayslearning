@@ -194,6 +194,7 @@ export interface MentorChatMessage {
   id: string;
   role: 'user' | 'model';
   text: string;
+  imageLabel?: string;
   sources?: MentorSource[];
   dataUsed?: string[];
   createdAtMs?: number;
@@ -232,3 +233,84 @@ export interface SavedStudyGuide extends StudyGuideData {
   updatedAt?: unknown;
 }
 
+export interface VoiceInterviewScorecard {
+  technicalScore: number;
+  communicationScore: number;
+  problemSolvingScore: number;
+  overallScore: number;
+  strengths: string[];
+  gapsToFix: string[];
+  nextPracticeQuestion: string;
+  summary: string;
+}
+
+export interface CatchUpDayPlan {
+  dayNumber: number;
+  originalTopic: string;
+  updatedTopic: string;
+  focusReason: string;
+  priority: 'critical' | 'review' | 'standard';
+}
+
+export interface CatchUpPlan {
+  strategySummary: string;
+  assignments: CatchUpDayPlan[];
+}
+
+export interface ResumeGeneratorResult {
+  headline: string;
+  professionalSummary: string;
+  projectBullets: Array<{
+    projectTitle: string;
+    bullets: string[];
+    techStack: string[];
+  }>;
+  skillsHighlighted: string[];
+  atsScore?: number;
+  atsKeywordsMissing?: string[];
+  atsRecommendations?: string[];
+}
+
+export interface PublicPortfolio {
+  uid: string;
+  displayName: string;
+  photoURL?: string;
+  college?: string;
+  program?: string;
+  trackName: string;
+  learningTrack: TrackId;
+  headline: string;
+  summary: string;
+  targetOutcome?: string;
+  doneDays: number;
+  currentStreak: number;
+  totalXp: number;
+  levelName: string;
+  totalFocusHours: number;
+  skills: SkillMetric[];
+  completedProjects: Array<{
+    title: string;
+    week: number;
+    repoUrl?: string;
+    liveUrl?: string;
+    bullets: string[];
+    techStack: string[];
+  }>;
+  isPublic: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface LeaderboardEntry {
+  uid: string;
+  displayName: string;
+  photoURL?: string;
+  learningTrack: TrackId;
+  trackName: string;
+  totalXp: number;
+  currentStreak: number;
+  doneDays: number;
+  totalFocusHours: number;
+  levelName: string;
+  updatedAt?: unknown;
+}

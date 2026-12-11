@@ -19,6 +19,7 @@ import {
   Settings,
   Sun,
   Timer,
+  Users,
   X,
 } from 'lucide-react';
 import {useApp} from '@/context/AuthContext';
@@ -39,6 +40,7 @@ export type NavRoute =
   | 'flashcards'
   | 'resources'
   | 'projects'
+  | 'community'
   | 'analytics'
   | 'achievements'
   | 'settings';
@@ -54,6 +56,7 @@ const NAV_ITEMS: {id: NavRoute; key: DictKey; icon: React.ElementType}[] = [
   {id: 'flashcards', key: 'flashcards', icon: Layers},
   {id: 'resources', key: 'resources', icon: BookOpen},
   {id: 'projects', key: 'projects', icon: FolderKanban},
+  {id: 'community', key: 'community', icon: Users},
   {id: 'analytics', key: 'analytics', icon: BarChart3},
   {id: 'achievements', key: 'achievements', icon: Award},
   {id: 'settings', key: 'settings', icon: Settings},

@@ -12,6 +12,7 @@ const DICTIONARY = {
   flashcards: {en: 'Flashcards', hi: 'फ़्लैशकार्ड'},
   resources: {en: 'Resources', hi: 'संसाधन'},
   projects: {en: 'Projects & Career', hi: 'प्रोजेक्ट और करियर'},
+  community: {en: 'Study Rooms & Ranks', hi: 'स्टडी रूम और रैंक'},
   analytics: {en: 'Analytics & Reports', hi: 'विश्लेषण और रिपोर्ट'},
   achievements: {en: 'Achievements', hi: 'उपलब्धियां'},
   settings: {en: 'Profile & Settings', hi: 'प्रोफ़ाइल और सेटिंग्स'},

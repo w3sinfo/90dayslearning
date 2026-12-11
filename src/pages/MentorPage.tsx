@@ -15,11 +15,13 @@ import {
   Globe,
   GraduationCap,
   History,
+  ImagePlus,
   Layers,
   Link2,
   Mic,
   MicOff,
   NotebookPen,
+  PhoneCall,
   Plus,
   Send,
   Sparkles,
@@ -27,6 +29,7 @@ import {
   Trash2,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import {useApp, useTrackRoadmap} from '@/context/AuthContext';
 import {getTrackDefinition} from '@/data/roadmaps';
@@ -48,6 +51,7 @@ import {
   SavedStudyGuide,
   StudyGuideData,
 } from '@/types';
+import {VoiceInterviewPanel} from '@/components/mentor/VoiceInterviewPanel';
 import {Button, Card, Input, ProgressBar, Select, Textarea} from '@/components/ui/primitives';
 
 export interface SandboxSnippetPayload {
@@ -253,6 +257,14 @@ export function MentorPage({
   const [attachedLang, setAttachedLang] = useState('javascript');
   const [showUrlAttach, setShowUrlAttach] = useState(false);
   const [referenceUrl, setReferenceUrl] = useState('');
+  const [attachedImage, setAttachedImage] = useState<{
+    mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+    data: string;
+    previewUrl: string;
+    name: string;
+  } | null>(null);
+  const [sessionImagePreviews, setSessionImagePreviews] = useState<Record<string, string>>({});
+  const [showVoiceInterview, setShowVoiceInterview] = useState(false);
 
   const [streaming, setStreaming] = useState(false);
   const [streamStatus, setStreamStatus] = useState<string | null>(null);
@@ -281,6 +293,7 @@ export function MentorPage({
   const chatEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<{stop: () => void} | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const speechSupported = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -447,28 +460,86 @@ export function MentorPage({
     setStreaming(false);
   };
 
+  const processImageFile = async (file: File) => {
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setChatError('Please attach a PNG, JPEG, or WebP screenshot or diagram.');
+      return;
+    }
+    setChatError('');
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Failed to read image file.'));
+        reader.readAsDataURL(file);
+      });
+
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Could not decode image.'));
+        el.src = dataUrl;
+      });
+
+      const maxDim = 1400;
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas unavailable.');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const outMime: 'image/png' | 'image/jpeg' =
+        file.type === 'image/png' && file.size < 1_200_000 ? 'image/png' : 'image/jpeg';
+      const compressedUrl =
+        outMime === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.85);
+      const base64 = compressedUrl.split(',')[1] || '';
+      if (!base64) throw new Error('Empty image payload.');
+
+      setAttachedImage({
+        mimeType: outMime,
+        data: base64,
+        previewUrl: compressedUrl,
+        name: file.name || `screenshot-${Date.now()}.${outMime === 'image/png' ? 'png' : 'jpg'}`,
+      });
+    } catch (err: unknown) {
+      setChatError(err instanceof Error ? err.message : 'Failed to process screenshot.');
+    }
+  };
+
   const sendMessage = async (rawText: string) => {
     const cleanText = rawText.trim();
     const cleanCode = attachedCode.trim();
     const cleanRefUrl = referenceUrl.trim();
-    if ((!cleanText && !cleanCode && !cleanRefUrl) || streaming) return;
+    const currentImage = attachedImage;
+    if ((!cleanText && !cleanCode && !cleanRefUrl && !currentImage) || streaming) return;
 
     const baseText =
       cleanText ||
-      (cleanCode
-        ? 'Please review this snippet and explain any issues or improvements:'
-        : `Please summarize and apply insights from ${cleanRefUrl} to "${topic}".`);
+      (currentImage
+        ? 'Please analyze this screenshot/diagram, explain any errors or key concepts, and guide me on the next step.'
+        : cleanCode
+          ? 'Please review this snippet and explain any issues or improvements:'
+          : `Please summarize and apply insights from ${cleanRefUrl} to "${topic}".`);
     const combinedMessage = cleanCode
       ? `${baseText}\n\n\`\`\`${attachedLang}\n${cleanCode}\n\`\`\``
       : baseText;
 
     setChatError('');
+    const userMsgId = `u-${Date.now()}`;
     const userMsg: MentorChatMessage = {
-      id: `u-${Date.now()}`,
+      id: userMsgId,
       role: 'user',
       text: cleanRefUrl ? `${combinedMessage}\n\nReference: ${cleanRefUrl}` : combinedMessage,
+      ...(currentImage ? {imageLabel: currentImage.name} : {}),
       createdAtMs: Date.now(),
     };
+    if (currentImage) {
+      setSessionImagePreviews((prev) => ({...prev, [userMsgId]: currentImage.previewUrl}));
+    }
     const modelId = `m-${Date.now() + 1}`;
     const priorHistory = messages.map((m) => ({role: m.role, text: m.text}));
     const optimisticMessages: MentorChatMessage[] = [
@@ -483,8 +554,13 @@ export function MentorPage({
     setShowCodeAttach(false);
     setReferenceUrl('');
     setShowUrlAttach(false);
+    setAttachedImage(null);
     setStreamStatus(
-      useWebSearch ? 'Searching live web & checking your study data...' : 'Checking your study data...',
+      currentImage
+        ? 'Inspecting your screenshot & checking study context...'
+        : useWebSearch
+          ? 'Searching live web & checking your study data...'
+          : 'Checking your study data...',
     );
     setStreaming(true);
 
@@ -510,6 +586,9 @@ export function MentorPage({
           depth,
           useWebSearch,
           referenceUrl: cleanRefUrl || undefined,
+          ...(currentImage
+            ? {image: {mimeType: currentImage.mimeType, data: currentImage.data}}
+            : {}),
           learnerContext: {
             name: userDoc.name,
             targetOutcome: userDoc.targetOutcome,
@@ -888,6 +967,9 @@ export function MentorPage({
               ))}
             </Select>
           </div>
+          <Button size="sm" variant="secondary" onClick={() => setShowVoiceInterview(true)}>
+            <PhoneCall className="h-4 w-4 text-emerald-500" /> Voice Interview
+          </Button>
           <Button
             size="sm"
             variant={showHistory ? 'primary' : 'outline'}
@@ -1100,6 +1182,27 @@ export function MentorPage({
                           : 'border border-slate-200/80 bg-slate-50/90 text-slate-800 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-200',
                       )}
                     >
+                      {msg.imageLabel && (
+                        <div className="mb-2 space-y-1.5">
+                          {sessionImagePreviews[msg.id] && (
+                            <img
+                              src={sessionImagePreviews[msg.id]}
+                              alt={msg.imageLabel}
+                              className="max-h-48 rounded-lg border border-white/20 object-contain"
+                            />
+                          )}
+                          <p
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium',
+                              msg.role === 'user'
+                                ? 'bg-white/15 text-white'
+                                : 'bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+                            )}
+                          >
+                            <ImagePlus className="h-3 w-3" /> {msg.imageLabel}
+                          </p>
+                        </div>
+                      )}
                       {msg.role === 'model' && !msg.text && streaming ? (
                         <span className="text-xs text-slate-400">
                           {streamStatus ||
@@ -1333,6 +1436,46 @@ export function MentorPage({
               </div>
             )}
 
+            {attachedImage && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-electric-500/40 bg-electric-500/5 p-2.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <img
+                    src={attachedImage.previewUrl}
+                    alt={attachedImage.name}
+                    className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      {attachedImage.name}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Ready to analyze error screenshot, diagram, or handwritten notes
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAttachedImage(null)}
+                  aria-label="Remove attached image"
+                  className="flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-500/10 hover:text-rose-500"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void processImageFile(file);
+                e.target.value = '';
+              }}
+            />
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1340,6 +1483,20 @@ export function MentorPage({
               }}
               className="flex items-end gap-2"
             >
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                title="Upload or paste error screenshot / diagram / notes"
+                className={cn(
+                  'flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border transition-colors',
+                  attachedImage
+                    ? 'border-electric-500 bg-electric-500/12 text-electric-600 dark:text-sky-400'
+                    : 'border-slate-200/90 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800',
+                )}
+              >
+                <ImagePlus className="h-4 w-4" />
+              </button>
+
               <button
                 type="button"
                 onClick={() => setShowCodeAttach((v) => !v)}
@@ -1386,9 +1543,18 @@ export function MentorPage({
 
               <Textarea
                 rows={1}
-                placeholder={`Ask ${MODE_OPTIONS.find((m) => m.id === mode)?.label} Mentor about ${topic}...`}
+                placeholder={`Ask ${MODE_OPTIONS.find((m) => m.id === mode)?.label} Mentor or paste screenshot (Ctrl+V)...`}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
+                onPaste={(e) => {
+                  const items = Array.from(e.clipboardData?.items || []);
+                  const imgItem = items.find((item) => item.type.startsWith('image/'));
+                  const file = imgItem?.getAsFile();
+                  if (file) {
+                    e.preventDefault();
+                    void processImageFile(file);
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
@@ -1407,7 +1573,12 @@ export function MentorPage({
               ) : (
                 <Button
                   type="submit"
-                  disabled={!inputText.trim() && !attachedCode.trim() && !referenceUrl.trim()}
+                  disabled={
+                    !inputText.trim() &&
+                    !attachedCode.trim() &&
+                    !referenceUrl.trim() &&
+                    !attachedImage
+                  }
                 >
                   <Send className="h-4 w-4" />
                   <span>Send</span>
@@ -1706,6 +1877,18 @@ export function MentorPage({
           )}
         </Card>
       </div>
+
+      {showVoiceInterview && (
+        <VoiceInterviewPanel
+          uid={userDoc.uid}
+          trackName={track.name}
+          dayNumber={selectedDay}
+          dayDate={dayEntry?.date ?? todayIso}
+          topic={topic}
+          existingEntry={dayEntry}
+          onClose={() => setShowVoiceInterview(false)}
+        />
+      )}
     </div>
   );
 }

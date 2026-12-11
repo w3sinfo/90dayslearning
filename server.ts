@@ -8,17 +8,31 @@ import {
   Content,
   FunctionDeclaration,
   GoogleGenAI,
+  LiveServerMessage,
+  Modality,
   Part,
   ThinkingLevel,
   Tool,
   Type,
 } from '@google/genai';
+import {WebSocket, WebSocketServer} from 'ws';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
+
+// Live API requires v1beta; SDK 3.x defaults to v1.
+const liveAi = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  apiVersion: 'v1beta',
+  httpOptions: {
+    headers: {
+      'User-Agent': 'aistudio-build',
+    },
+  },
+});
 
 function extractInnerErrorText(raw: string): string {
   let current = raw;
@@ -77,31 +91,67 @@ function formatGeminiError(err: unknown, fallback: string): string {
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+let hydrogenCooldownUntil = 0;
+let searchQuotaCooldownUntil = 0;
+
+async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error(`UNAVAILABLE: ${label} timed out after ${ms}ms`)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function generateContentWithRetry(
   ai: GoogleGenAI,
   params: Parameters<GoogleGenAI['models']['generateContent']>[0],
+  options?: {preferDeep?: boolean},
 ) {
-  const candidateModels = [params.model, 'gemini-3.5-flash-lite'];
+  const preferDeep = Boolean(options?.preferDeep) && Date.now() >= hydrogenCooldownUntil;
+  const candidateModels = preferDeep
+    ? ['gemini-4-hydrogen', 'gemini-3.5-flash-lite']
+    : ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
   let lastErr: unknown;
 
   for (const modelName of candidateModels) {
+    if (modelName === 'gemini-4-hydrogen' && Date.now() < hydrogenCooldownUntil && candidateModels.length > 1) {
+      continue;
+    }
     const isLite = modelName === 'gemini-3.5-flash-lite';
-    const nextConfig = isLite && params.config
-      ? {
-          ...params.config,
-          thinkingConfig: {thinkingLevel: ThinkingLevel.MINIMAL},
-        }
-      : params.config;
+    const nextConfig =
+      isLite && params.config
+        ? {
+            ...params.config,
+            thinkingConfig: {thinkingLevel: ThinkingLevel.MINIMAL},
+          }
+        : params.config;
 
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const maxAttempts = isLite ? 3 : 1;
+    const timeoutMs = isLite ? 25_000 : 12_000;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
-        return await ai.models.generateContent({
-          ...params,
-          model: modelName,
-          config: nextConfig,
-        });
+        return await withTimeout(
+          ai.models.generateContent({
+            ...params,
+            model: modelName,
+            config: nextConfig,
+          }),
+          timeoutMs,
+          modelName,
+        );
       } catch (err: unknown) {
         lastErr = err;
+        if (modelName === 'gemini-4-hydrogen' && isTransientServerError(err)) {
+          hydrogenCooldownUntil = Date.now() + 90_000;
+          break;
+        }
         if (isTransientServerError(err) || isQuotaOrRateLimitError(err)) {
           await delay(350 * (attempt + 1));
           continue;
@@ -211,8 +261,8 @@ async function startServer() {
         },
       });
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const response = await generateContentWithRetry(ai, {
+        model: 'gemini-3.5-flash-lite',
         contents: `Generate 5 practical multiple-choice knowledge check questions for Day ${safeDay}/90 in the "${safeTrack}" track.
 Topic: "${safeTopic}".
 ${safeGoal ? `Weekly Goal: "${safeGoal}".` : ''}
@@ -289,8 +339,7 @@ Each question must have exactly 4 distinct options, a valid correctIndex (0 to 3
 
       res.json({questions: validQuestions});
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to generate AI quiz.';
-      res.status(500).json({error: message});
+      res.status(500).json({error: formatGeminiError(err, 'Failed to generate AI quiz.')});
     }
   });
 
@@ -323,8 +372,8 @@ Each question must have exactly 4 distinct options, a valid correctIndex (0 to 3
         },
       });
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const response = await generateContentWithRetry(ai, {
+        model: 'gemini-3.5-flash-lite',
         contents: `Generate 4 concise, high-yield spaced-repetition flashcards for "${safeTopic}" in the "${safeTrack}" curriculum. Each card needs a clear question testing practical recall and a crisp, accurate 1-3 sentence answer.`,
         config: {
           systemInstruction:
@@ -382,8 +431,7 @@ Each question must have exactly 4 distinct options, a valid correctIndex (0 to 3
 
       res.json({cards: validCards});
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to generate AI flashcards.';
-      res.status(500).json({error: message});
+      res.status(500).json({error: formatGeminiError(err, 'Failed to generate AI flashcards.')});
     }
   });
 
@@ -407,14 +455,28 @@ Each question must have exactly 4 distinct options, a valid correctIndex (0 to 3
       depth,
       useWebSearch,
       referenceUrl,
+      image,
       learnerContext,
       realData,
       history,
       message,
     } = req.body || {};
 
-    if (!message || typeof message !== 'string' || !message.trim()) {
-      res.status(400).json({error: 'A message is required.'});
+    const allowedImageMimes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+    const safeImage =
+      image &&
+      typeof image === 'object' &&
+      typeof image.mimeType === 'string' &&
+      allowedImageMimes.has(image.mimeType) &&
+      typeof image.data === 'string' &&
+      image.data.trim().length > 10 &&
+      image.data.length <= 8_000_000
+        ? {mimeType: image.mimeType, data: image.data.trim()}
+        : null;
+
+    const rawMsgStr = typeof message === 'string' ? message.trim() : '';
+    if (!rawMsgStr && !safeImage) {
+      res.status(400).json({error: 'A message or image attachment is required.'});
       return;
     }
 
@@ -432,7 +494,9 @@ Each question must have exactly 4 distinct options, a valid correctIndex (0 to 3
       typeof referenceUrl === 'string' && /^https?:\/\//i.test(referenceUrl.trim())
         ? referenceUrl.trim()
         : '';
-    const safeMessage = message.trim();
+    const safeMessage =
+      rawMsgStr ||
+      'Analyze this attached screenshot, error trace, handwritten note, or architecture diagram carefully and explain the root cause or key insights.';
     const promptWithUrl = safeRefUrl
       ? `${safeMessage}\n\nReference URL to inspect and incorporate: ${safeRefUrl}`
       : safeMessage;
@@ -744,10 +808,14 @@ Tool & Speed Rules:
         return list;
       };
 
-      let useSearchThisRequest = enableSearch;
+      let useSearchThisRequest = enableSearch && Date.now() >= searchQuotaCooldownUntil;
+      const userParts: Part[] = safeImage
+        ? [{inlineData: {mimeType: safeImage.mimeType, data: safeImage.data}}, {text: promptWithUrl}]
+        : [{text: promptWithUrl}];
+
       const conversationContents: Content[] = [
         ...formattedHistory,
-        {role: 'user', parts: [{text: promptWithUrl}]},
+        {role: 'user', parts: userParts},
       ];
 
       const collectedSources = new Map<string, {title: string; uri: string}>();
@@ -759,71 +827,48 @@ Tool & Speed Rules:
       ) => {
         const activeTools = buildTools(withSearch);
         const isLite = modelName === 'gemini-3.5-flash-lite';
-        return ai.models.generateContentStream({
-          model: modelName,
-          contents: conversationContents,
-          config: {
-            systemInstruction,
-            thinkingConfig: {thinkingLevel: isLite ? ThinkingLevel.MINIMAL : thinkingLevel},
-            tools: activeTools,
-            ...(withSearch || hasUrls ? {toolConfig: {includeServerSideToolInvocations: true}} : {}),
-          },
-        });
+        const timeoutMs = isLite ? 25_000 : 12_000;
+        return withTimeout(
+          ai.models.generateContentStream({
+            model: modelName,
+            contents: conversationContents,
+            config: {
+              systemInstruction,
+              thinkingConfig: {thinkingLevel: isLite ? ThinkingLevel.MINIMAL : thinkingLevel},
+              tools: activeTools,
+              ...(withSearch || hasUrls ? {toolConfig: {includeServerSideToolInvocations: true}} : {}),
+            },
+          }),
+          timeoutMs,
+          modelName,
+        );
       };
+
+      const wantDeepModel = depth === 'deep' && Date.now() >= hydrogenCooldownUntil;
 
       for (let round = 0; round < 10; round++) {
         let streamedAnyTextInRound = false;
-        const attemptStream = async () => {
-          const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
-          let lastError: unknown;
-
-          for (const modelName of modelsToTry) {
-            for (let attempt = 0; attempt < 2; attempt++) {
-              try {
-                return await runStreamWithResilience(
-                  modelName,
-                  useSearchThisRequest,
-                );
-              } catch (err: unknown) {
-                lastError = err;
-                if (useSearchThisRequest && isQuotaOrRateLimitError(err) && !streamedAnyTextInRound) {
-                  useSearchThisRequest = false;
-                  res.write(
-                    `data: ${JSON.stringify({
-                      status: 'Web search quota reached — answering fast using your real study data...',
-                    })}\n\n`,
-                  );
-                  return await runStreamWithResilience(
-                    modelName,
-                    false,
-                  );
-                }
-                if ((isTransientServerError(err) || isQuotaOrRateLimitError(err)) && attempt === 0) {
-                  await delay(400);
-                  continue;
-                }
-                if (isTransientServerError(err) && modelName !== 'gemini-3.5-flash-lite') {
-                  res.write(
-                    `data: ${JSON.stringify({
-                      status: 'Primary model busy — switching to fast fallback...',
-                    })}\n\n`,
-                  );
-                  break;
-                }
-                throw err;
-              }
-            }
-          }
-          throw lastError;
-        };
-
-        let stream = await attemptStream();
+        const modelsToTry = wantDeepModel
+          ? ['gemini-4-hydrogen', 'gemini-3.5-flash-lite']
+          : ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
 
         const modelParts: Part[] = [];
         const pendingCalls: Array<{id?: string; name?: string; args?: Record<string, unknown>}> = [];
 
-        const consumeStream = async (activeStream: Awaited<ReturnType<typeof attemptStream>>) => {
-          for await (const chunk of activeStream) {
+        const consumeStreamWithFirstChunkTimeout = async (
+          activeStream: Awaited<ReturnType<typeof runStreamWithResilience>>,
+          firstChunkTimeoutMs: number,
+        ) => {
+          const iterator = activeStream[Symbol.asyncIterator]();
+          let isFirst = true;
+          while (true) {
+            const nextStep = isFirst
+              ? withTimeout(iterator.next(), firstChunkTimeoutMs, 'stream first chunk')
+              : iterator.next();
+            isFirst = false;
+            const {value: chunk, done} = await nextStep;
+            if (done) break;
+
             const text = chunk.text;
             if (text) {
               streamedAnyTextInRound = true;
@@ -865,29 +910,82 @@ Tool & Speed Rules:
           }
         };
 
-        try {
-          await consumeStream(stream);
-        } catch (streamErr: unknown) {
-          if (useSearchThisRequest && isQuotaOrRateLimitError(streamErr) && !streamedAnyTextInRound) {
-            useSearchThisRequest = false;
-            modelParts.length = 0;
-            pendingCalls.length = 0;
-            res.write(
-              `data: ${JSON.stringify({
-                status: 'Web search quota reached — answering fast using your real study data...',
-              })}\n\n`,
-            );
-            stream = await attemptStream();
-            await consumeStream(stream);
-          } else if (isTransientServerError(streamErr) && !streamedAnyTextInRound) {
-            modelParts.length = 0;
-            pendingCalls.length = 0;
-            await delay(350);
-            stream = await runStreamWithResilience('gemini-3.5-flash-lite', false);
-            await consumeStream(stream);
-          } else {
-            throw streamErr;
+        let roundSucceeded = false;
+        let lastRoundErr: unknown;
+
+        for (const modelName of modelsToTry) {
+          if (
+            modelName === 'gemini-4-hydrogen' &&
+            Date.now() < hydrogenCooldownUntil &&
+            modelsToTry.length > 1
+          ) {
+            continue;
           }
+          const isLite = modelName === 'gemini-3.5-flash-lite';
+          const maxAttempts = isLite ? 3 : 1;
+          const firstChunkMs = isLite ? 25_000 : 10_000;
+
+          for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            try {
+              modelParts.length = 0;
+              pendingCalls.length = 0;
+              const stream = await runStreamWithResilience(modelName, useSearchThisRequest);
+              await consumeStreamWithFirstChunkTimeout(stream, firstChunkMs);
+              roundSucceeded = true;
+              break;
+            } catch (err: unknown) {
+              lastRoundErr = err;
+              if (streamedAnyTextInRound) {
+                throw err;
+              }
+              if (useSearchThisRequest && isQuotaOrRateLimitError(err)) {
+                useSearchThisRequest = false;
+                searchQuotaCooldownUntil = Date.now() + 60_000;
+                res.write(
+                  `data: ${JSON.stringify({
+                    status: 'Web search quota reached — answering fast using your real study data...',
+                  })}\n\n`,
+                );
+                // Immediately retry same attempt without search
+                try {
+                  modelParts.length = 0;
+                  pendingCalls.length = 0;
+                  const streamNoSearch = await runStreamWithResilience(modelName, false);
+                  await consumeStreamWithFirstChunkTimeout(streamNoSearch, firstChunkMs);
+                  roundSucceeded = true;
+                  break;
+                } catch (innerErr: unknown) {
+                  lastRoundErr = innerErr;
+                  if (streamedAnyTextInRound) throw innerErr;
+                }
+              }
+
+              if (modelName === 'gemini-4-hydrogen' && isTransientServerError(lastRoundErr)) {
+                hydrogenCooldownUntil = Date.now() + 90_000;
+                res.write(
+                  `data: ${JSON.stringify({
+                    status: 'Primary model busy — switching to fast engine...',
+                  })}\n\n`,
+                );
+                break;
+              }
+
+              if ((isTransientServerError(lastRoundErr) || isQuotaOrRateLimitError(lastRoundErr)) && attempt + 1 < maxAttempts) {
+                await delay(350 * (attempt + 1));
+                continue;
+              }
+
+              break;
+            }
+          }
+
+          if (roundSucceeded) {
+            break;
+          }
+        }
+
+        if (!roundSucceeded) {
+          throw lastRoundErr;
         }
 
         if (pendingCalls.length === 0) {
@@ -1150,6 +1248,678 @@ Make the timeboxed blocks add up to roughly ${safeMins} minutes, provide 3 concr
     } catch (err: unknown) {
       res.status(500).json({error: formatGeminiError(err, 'Failed to generate study guide.')});
     }
+  });
+
+  // Live Voice Mock Interview -> Structured Communication & Technical Scorecard
+  app.post('/api/mentor/interview-scorecard', async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured. Please add your key in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const {track, topic, difficulty, transcript} = req.body || {};
+    if (!Array.isArray(transcript) || transcript.length === 0) {
+      res.status(400).json({error: 'An interview transcript is required to score.'});
+      return;
+    }
+
+    const safeTrack = track ? String(track) : 'Engineering';
+    const safeTopic = topic ? String(topic) : 'Technical Interview';
+    const safeDifficulty = ['Junior', 'Mid', 'Senior'].includes(String(difficulty))
+      ? String(difficulty)
+      : 'Mid';
+    const formattedTranscript = transcript
+      .filter((t: unknown): t is {role?: string; text?: string} => typeof t === 'object' && t !== null)
+      .map((t) => `${t.role === 'user' ? 'CANDIDATE' : 'INTERVIEWER'}: ${String(t.text || '').trim()}`)
+      .filter((line) => line.length > 12)
+      .join('\n');
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {'headers': {'User-Agent': 'aistudio-build'}},
+      });
+
+      const response = await generateContentWithRetry(ai, {
+        model: 'gemini-4-hydrogen',
+        contents: `Evaluate this ${safeDifficulty}-level technical mock interview in "${safeTrack}" focused on "${safeTopic}".
+
+TRANSCRIPT:
+${formattedTranscript}
+
+Score fairly on technical accuracy (0-10), communication clarity (0-10), problem-solving structure (0-10), and overall readiness (0-100). Provide concrete strengths, gaps to fix, a concise summary, and 1 tailored follow-up practice question.`,
+        config: {
+          systemInstruction:
+            'You are a Principal Engineering Hiring Bar Raiser giving honest, constructive, structured interview feedback.',
+          thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              technicalScore: {type: Type.INTEGER},
+              communicationScore: {type: Type.INTEGER},
+              problemSolvingScore: {type: Type.INTEGER},
+              overallScore: {type: Type.INTEGER},
+              strengths: {type: Type.ARRAY, items: {type: Type.STRING}},
+              gapsToFix: {type: Type.ARRAY, items: {type: Type.STRING}},
+              nextPracticeQuestion: {type: Type.STRING},
+              summary: {type: Type.STRING},
+            },
+            required: [
+              'technicalScore',
+              'communicationScore',
+              'problemSolvingScore',
+              'overallScore',
+              'strengths',
+              'gapsToFix',
+              'nextPracticeQuestion',
+              'summary',
+            ],
+          },
+        },
+      });
+
+      const raw = response.text?.trim();
+      if (!raw) {
+        res.status(502).json({error: 'Empty scorecard received from Gemini API.'});
+        return;
+      }
+      const scorecard = JSON.parse(raw);
+      res.json({scorecard});
+    } catch (err: unknown) {
+      res.status(500).json({error: formatGeminiError(err, 'Failed to evaluate interview.')});
+    }
+  });
+
+  // Smart Catch-Up & Auto-Rescheduler for missed/partial days
+  app.post('/api/roadmap/reschedule', async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured. Please add your key in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const {track, currentDay, dailyFocusMinutes, missedDays, partialDays, lowQuizDays, remainingDays} =
+      req.body || {};
+
+    if (!Array.isArray(remainingDays) || remainingDays.length === 0) {
+      res.status(400).json({error: 'Remaining roadmap days are required to build a catch-up plan.'});
+      return;
+    }
+
+    const safeTrack = track ? String(track) : 'Engineering';
+    const safeCurrent = Math.max(1, Math.min(90, Number(currentDay) || 1));
+    const safeMins = Math.max(15, Math.min(720, Number(dailyFocusMinutes) || 60));
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {headers: {'User-Agent': 'aistudio-build'}},
+      });
+
+      const response = await generateContentWithRetry(ai, {
+        model: 'gemini-4-hydrogen',
+        contents: `Rebalance the 90-day "${safeTrack}" roadmap for a learner currently on Day ${safeCurrent} with ${safeMins} mins/day available.
+Missed Days: ${JSON.stringify(missedDays || [])}
+Partial Days: ${JSON.stringify(partialDays || [])}
+Low Quiz Days (<75%): ${JSON.stringify(lowQuizDays || [])}
+Upcoming Days Available to Adapt (next window): ${JSON.stringify(remainingDays.slice(0, 14))}
+
+Design a focused catch-up schedule across 5 to 10 upcoming days from the available upcoming days so missed fundamentals and weak quiz concepts are folded cleanly into upcoming milestones without overwhelming the learner. Every returned dayNumber MUST come from the upcoming days list provided.`,
+        config: {
+          systemInstruction:
+            'You are a pragmatic curriculum planner who helps learners recover cleanly from missed days without burnout.',
+          thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              strategySummary: {type: Type.STRING},
+              assignments: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    dayNumber: {type: Type.INTEGER},
+                    originalTopic: {type: Type.STRING},
+                    updatedTopic: {type: Type.STRING},
+                    focusReason: {type: Type.STRING},
+                    priority: {type: Type.STRING},
+                  },
+                  required: ['dayNumber', 'originalTopic', 'updatedTopic', 'focusReason', 'priority'],
+                },
+              },
+            },
+            required: ['strategySummary', 'assignments'],
+          },
+        },
+      });
+
+      const raw = response.text?.trim();
+      if (!raw) {
+        res.status(502).json({error: 'Empty catch-up plan received from Gemini API.'});
+        return;
+      }
+      const plan = JSON.parse(raw);
+      res.json({plan});
+    } catch (err: unknown) {
+      res.status(500).json({error: formatGeminiError(err, 'Failed to generate catch-up plan.')});
+    }
+  });
+
+  // AI Resume, ATS Keyword Matcher & Portfolio Bullet Generator
+  app.post('/api/career/resume', async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured. Please add your key in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const {profile, projects, stats, internships, targetJobDescription} = req.body || {};
+    if (!profile) {
+      res.status(400).json({error: 'User profile context is required.'});
+      return;
+    }
+
+    const safeJd = typeof targetJobDescription === 'string' ? targetJobDescription.trim() : '';
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {headers: {'User-Agent': 'aistudio-build'}},
+      });
+
+      const response = await generateContentWithRetry(ai, {
+        model: 'gemini-4-hydrogen',
+        contents: `Generate ATS-optimized, impact-driven resume bullets and a portfolio showcase summary based ONLY on the learner's verified progress and project records below. Do not invent fake employers or degrees.
+
+LEARNER PROFILE & STATS:
+${JSON.stringify({profile, stats, internships: Array.isArray(internships) ? internships : []})}
+
+PROJECTS:
+${JSON.stringify(Array.isArray(projects) ? projects : [])}
+
+${safeJd ? `TARGET JOB DESCRIPTION FOR ATS MATCHING:\n${safeJd}` : 'No target job description provided — optimize generally for the learner’s active track and target role.'}`,
+        config: {
+          systemInstruction:
+            'You are a technical career coach and ATS specialist. Write punchy, quantifiable, truth-grounded engineering resume bullets starting with strong action verbs.',
+          thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              headline: {type: Type.STRING},
+              professionalSummary: {type: Type.STRING},
+              projectBullets: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    projectTitle: {type: Type.STRING},
+                    bullets: {type: Type.ARRAY, items: {type: Type.STRING}},
+                    techStack: {type: Type.ARRAY, items: {type: Type.STRING}},
+                  },
+                  required: ['projectTitle', 'bullets', 'techStack'],
+                },
+              },
+              skillsHighlighted: {type: Type.ARRAY, items: {type: Type.STRING}},
+              atsScore: {type: Type.INTEGER},
+              atsKeywordsMissing: {type: Type.ARRAY, items: {type: Type.STRING}},
+              atsRecommendations: {type: Type.ARRAY, items: {type: Type.STRING}},
+            },
+            required: [
+              'headline',
+              'professionalSummary',
+              'projectBullets',
+              'skillsHighlighted',
+              'atsScore',
+              'atsKeywordsMissing',
+              'atsRecommendations',
+            ],
+          },
+        },
+      });
+
+      const raw = response.text?.trim();
+      if (!raw) {
+        res.status(502).json({error: 'Empty resume output received from Gemini API.'});
+        return;
+      }
+      const resume = JSON.parse(raw);
+      res.json({resume});
+    } catch (err: unknown) {
+      res.status(500).json({error: formatGeminiError(err, 'Failed to generate resume bullets.')});
+    }
+  });
+
+  // ---- WebSocket Servers: Live Voice Mock Interview & Real-Time Study Rooms ----
+  const voiceWss = new WebSocketServer({noServer: true});
+  const roomsWss = new WebSocketServer({noServer: true});
+
+  voiceWss.on('connection', (clientWs: WebSocket) => {
+    let session: Awaited<ReturnType<typeof liveAi.live.connect>> | null = null;
+    let closed = false;
+
+    const cleanup = () => {
+      if (closed) return;
+      closed = true;
+      if (session) {
+        try {
+          session.close();
+        } catch {
+          // ignore
+        }
+        session = null;
+      }
+    };
+
+    clientWs.on('close', cleanup);
+    clientWs.on('error', cleanup);
+
+    clientWs.on('message', async (rawData) => {
+      try {
+        const msg = JSON.parse(rawData.toString()) as {
+          type?: string;
+          audio?: string;
+          text?: string;
+          track?: string;
+          dayNumber?: number;
+          topic?: string;
+          difficulty?: string;
+          voiceName?: string;
+        };
+
+        if (msg.type === 'start') {
+          if (!process.env.GEMINI_API_KEY) {
+            clientWs.send(
+              JSON.stringify({
+                type: 'error',
+                error: 'GEMINI_API_KEY is not configured in Settings > Secrets.',
+              }),
+            );
+            clientWs.close();
+            return;
+          }
+          if (session) {
+            try {
+              session.close();
+            } catch {
+              // ignore
+            }
+          }
+
+          const safeTrack = String(msg.track || 'Engineering').slice(0, 120);
+          const safeTopic = String(msg.topic || 'Core Concepts').slice(0, 200);
+          const safeDiff = ['Junior', 'Mid', 'Senior'].includes(String(msg.difficulty))
+            ? String(msg.difficulty)
+            : 'Mid';
+          const allowedVoices = new Set(['Zephyr', 'Puck', 'Kore', 'Fenrir', 'Charon']);
+          const safeVoice = allowedVoices.has(String(msg.voiceName))
+            ? String(msg.voiceName)
+            : 'Zephyr';
+
+          session = await liveAi.live.connect({
+            model: 'gemini-4-live',
+            config: {
+              responseModalities: [Modality.AUDIO],
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+              speechConfig: {
+                voiceConfig: {prebuiltVoiceConfig: {voiceName: safeVoice}},
+              },
+              systemInstruction: `You are a real-time ${safeDiff}-level technical interviewer conducting a spoken mock interview for the "${safeTrack}" track on Day ${Number(msg.dayNumber) || 1} topic "${safeTopic}".
+Start by briefly greeting the candidate and asking Question 1 clearly in spoken conversational style (keep each turn natural, under ~45 seconds, no markdown formatting). Listen closely, ask sharp follow-up questions probing trade-offs and edge cases, give brief coaching cues when needed, and guide through 3–4 progressive questions.`,
+            },
+            callbacks: {
+              onmessage: (liveMsg: LiveServerMessage) => {
+                if (closed || clientWs.readyState !== WebSocket.OPEN) return;
+                const content = liveMsg.serverContent;
+                if (content?.inputTranscription?.text) {
+                  clientWs.send(
+                    JSON.stringify({
+                      type: 'inputTranscript',
+                      text: content.inputTranscription.text,
+                    }),
+                  );
+                }
+                if (content?.outputTranscription?.text) {
+                  clientWs.send(
+                    JSON.stringify({
+                      type: 'outputTranscript',
+                      text: content.outputTranscription.text,
+                    }),
+                  );
+                }
+                for (const part of content?.modelTurn?.parts ?? []) {
+                  if (part.inlineData?.data) {
+                    clientWs.send(
+                      JSON.stringify({
+                        type: 'audio',
+                        data: part.inlineData.data,
+                      }),
+                    );
+                  }
+                }
+                if (content?.interrupted) {
+                  clientWs.send(JSON.stringify({type: 'interrupted'}));
+                }
+                if (content?.turnComplete) {
+                  clientWs.send(JSON.stringify({type: 'turnComplete'}));
+                }
+              },
+              onerror: (err: unknown) => {
+                if (!closed && clientWs.readyState === WebSocket.OPEN) {
+                  clientWs.send(
+                    JSON.stringify({
+                      type: 'error',
+                      error: formatGeminiError(err, 'Live interview audio stream disconnected.'),
+                    }),
+                  );
+                }
+              },
+              onclose: () => {
+                if (!closed && clientWs.readyState === WebSocket.OPEN) {
+                  clientWs.send(JSON.stringify({type: 'closed'}));
+                }
+              },
+            },
+          });
+
+          if (!closed && clientWs.readyState === WebSocket.OPEN) {
+            clientWs.send(JSON.stringify({type: 'ready'}));
+            session.sendRealtimeInput({
+              text: `Begin the ${safeDiff}-level mock interview on "${safeTopic}" now with your greeting and Question 1.`,
+            });
+          }
+        } else if (msg.type === 'audio' && msg.audio && session) {
+          session.sendRealtimeInput({
+            audio: {data: msg.audio, mimeType: 'audio/pcm;rate=16000'},
+          });
+        } else if (msg.type === 'text' && msg.text && session) {
+          session.sendRealtimeInput({text: String(msg.text).slice(0, 1000)});
+        }
+      } catch (err: unknown) {
+        if (clientWs.readyState === WebSocket.OPEN) {
+          clientWs.send(
+            JSON.stringify({
+              type: 'error',
+              error: formatGeminiError(err, 'Voice interview connection failed.'),
+            }),
+          );
+        }
+      }
+    });
+  });
+
+  // Server-authoritative Study Rooms WebSocket Hub
+  interface StudyRoomParticipant {
+    clientId: string;
+    uid: string;
+    name: string;
+    track: string;
+    statusMessage: string;
+    joinedAtMs: number;
+  }
+  interface StudyRoomMessage {
+    id: string;
+    uid: string;
+    name: string;
+    text: string;
+    timestampMs: number;
+  }
+  interface StudyRoomState {
+    id: string;
+    name: string;
+    track: string;
+    phase: 'focus' | 'break';
+    timerStatus: 'idle' | 'running' | 'paused';
+    durationSeconds: number;
+    remainingSeconds: number;
+    participants: Map<string, StudyRoomParticipant>;
+    sockets: Set<WebSocket>;
+    messages: StudyRoomMessage[];
+  }
+
+  const studyRooms = new Map<string, StudyRoomState>();
+  const ensureDefaultRoom = (id: string, name: string, track: string) => {
+    if (!studyRooms.has(id)) {
+      studyRooms.set(id, {
+        id,
+        name,
+        track,
+        phase: 'focus',
+        timerStatus: 'idle',
+        durationSeconds: 25 * 60,
+        remainingSeconds: 25 * 60,
+        participants: new Map(),
+        sockets: new Set(),
+        messages: [],
+      });
+    }
+  };
+  ensureDefaultRoom('deep-work-lobby', 'Deep Work Main Lobby', 'All Tracks');
+  ensureDefaultRoom('fullstack-sprint', 'Web & System Design Sprint', 'Web Development');
+  ensureDefaultRoom('dsa-grind', 'DSA & Interview Grind', 'Data Structures & Algorithms');
+
+  const serializeRoom = (r: StudyRoomState) => ({
+    id: r.id,
+    name: r.name,
+    track: r.track,
+    phase: r.phase,
+    timerStatus: r.timerStatus,
+    durationSeconds: r.durationSeconds,
+    remainingSeconds: r.remainingSeconds,
+    participants: Array.from(r.participants.values()),
+    messages: r.messages.slice(-60),
+  });
+
+  const serializeRoomsList = () =>
+    Array.from(studyRooms.values()).map((r) => ({
+      id: r.id,
+      name: r.name,
+      track: r.track,
+      phase: r.phase,
+      timerStatus: r.timerStatus,
+      remainingSeconds: r.remainingSeconds,
+      participantCount: r.participants.size,
+    }));
+
+  const broadcastToRoom = (room: StudyRoomState, payload: unknown) => {
+    const json = JSON.stringify(payload);
+    for (const sock of room.sockets) {
+      if (sock.readyState === WebSocket.OPEN) {
+        sock.send(json);
+      }
+    }
+  };
+
+  const broadcastRoomsList = () => {
+    const json = JSON.stringify({type: 'rooms:list', rooms: serializeRoomsList()});
+    for (const sock of roomsWss.clients) {
+      if (sock.readyState === WebSocket.OPEN) {
+        sock.send(json);
+      }
+    }
+  };
+
+  const roomTickInterval = setInterval(() => {
+    for (const room of studyRooms.values()) {
+      if (room.timerStatus === 'running') {
+        if (room.remainingSeconds > 0) {
+          room.remainingSeconds -= 1;
+        }
+        if (room.remainingSeconds <= 0) {
+          room.phase = room.phase === 'focus' ? 'break' : 'focus';
+          room.durationSeconds = room.phase === 'focus' ? 25 * 60 : 5 * 60;
+          room.remainingSeconds = room.durationSeconds;
+          room.timerStatus = 'idle';
+          broadcastToRoom(room, {type: 'room:state', room: serializeRoom(room)});
+          broadcastRoomsList();
+        } else {
+          broadcastToRoom(room, {
+            type: 'room:tick',
+            roomId: room.id,
+            remainingSeconds: room.remainingSeconds,
+            timerStatus: room.timerStatus,
+            phase: room.phase,
+          });
+        }
+      }
+    }
+  }, 1000);
+
+  httpServer.on('close', () => clearInterval(roomTickInterval));
+
+  roomsWss.on('connection', (ws: WebSocket) => {
+    const clientId = `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    let activeRoomId: string | null = null;
+
+    const leaveCurrentRoom = () => {
+      if (!activeRoomId) return;
+      const room = studyRooms.get(activeRoomId);
+      activeRoomId = null;
+      if (!room) return;
+      room.sockets.delete(ws);
+      room.participants.delete(clientId);
+      broadcastToRoom(room, {type: 'room:state', room: serializeRoom(room)});
+      broadcastRoomsList();
+    };
+
+    ws.send(JSON.stringify({type: 'rooms:list', rooms: serializeRoomsList()}));
+
+    ws.on('close', leaveCurrentRoom);
+    ws.on('error', leaveCurrentRoom);
+
+    ws.on('message', (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString()) as Record<string, unknown>;
+        const evType = String(msg.type || '');
+
+        if (evType === 'rooms:list') {
+          ws.send(JSON.stringify({type: 'rooms:list', rooms: serializeRoomsList()}));
+          return;
+        }
+
+        if (evType === 'room:create') {
+          const roomName = String(msg.name || '').trim().slice(0, 60);
+          const roomTrack = String(msg.track || 'All Tracks').trim().slice(0, 60);
+          if (!roomName) return;
+          const slug =
+            roomName
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-|-$/g, '')
+              .slice(0, 32) || `room-${Date.now()}`;
+          const uniqueId = studyRooms.has(slug) ? `${slug}-${Date.now().toString(36)}` : slug;
+          ensureDefaultRoom(uniqueId, roomName, roomTrack);
+          broadcastRoomsList();
+          ws.send(JSON.stringify({type: 'room:created', roomId: uniqueId}));
+          return;
+        }
+
+        if (evType === 'room:join') {
+          const roomId = String(msg.roomId || '');
+          const room = studyRooms.get(roomId);
+          if (!room) return;
+          if (activeRoomId && activeRoomId !== roomId) {
+            leaveCurrentRoom();
+          }
+          activeRoomId = roomId;
+          room.sockets.add(ws);
+          room.participants.set(clientId, {
+            clientId,
+            uid: String(msg.uid || clientId).slice(0, 128),
+            name: String(msg.name || 'Learner').trim().slice(0, 60) || 'Learner',
+            track: String(msg.track || 'Learner').trim().slice(0, 60),
+            statusMessage: String(msg.statusMessage || 'Focusing').trim().slice(0, 80),
+            joinedAtMs: Date.now(),
+          });
+          broadcastToRoom(room, {type: 'room:state', room: serializeRoom(room)});
+          broadcastRoomsList();
+          return;
+        }
+
+        if (!activeRoomId) return;
+        const room = studyRooms.get(activeRoomId);
+        if (!room) return;
+
+        if (evType === 'room:status') {
+          const p = room.participants.get(clientId);
+          if (p) {
+            p.statusMessage = String(msg.statusMessage || 'Focusing').trim().slice(0, 80);
+            broadcastToRoom(room, {type: 'room:state', room: serializeRoom(room)});
+          }
+          return;
+        }
+
+        if (evType === 'room:timer') {
+          const action = String(msg.action || '');
+          if (action === 'start') {
+            room.timerStatus = 'running';
+          } else if (action === 'pause') {
+            room.timerStatus = 'paused';
+          } else if (action === 'reset') {
+            const customMins = Number(msg.minutes);
+            if (Number.isFinite(customMins) && customMins >= 5 && customMins <= 90) {
+              room.durationSeconds = Math.round(customMins) * 60;
+            }
+            room.remainingSeconds = room.durationSeconds;
+            room.timerStatus = 'idle';
+          } else if (action === 'phase') {
+            room.phase = msg.phase === 'break' ? 'break' : 'focus';
+            room.durationSeconds = room.phase === 'focus' ? 25 * 60 : 5 * 60;
+            room.remainingSeconds = room.durationSeconds;
+            room.timerStatus = 'idle';
+          }
+          broadcastToRoom(room, {type: 'room:state', room: serializeRoom(room)});
+          broadcastRoomsList();
+          return;
+        }
+
+        if (evType === 'room:chat') {
+          const text = String(msg.text || '').trim().slice(0, 500);
+          if (!text) return;
+          const p = room.participants.get(clientId);
+          const chatMsg: StudyRoomMessage = {
+            id: String(msg.id || `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
+            uid: p?.uid || clientId,
+            name: p?.name || 'Learner',
+            text,
+            timestampMs: Date.now(),
+          };
+          // Idempotent guard against duplicate reconnect messages
+          if (!room.messages.some((m) => m.id === chatMsg.id)) {
+            room.messages.push(chatMsg);
+            if (room.messages.length > 80) room.messages.shift();
+            broadcastToRoom(room, {type: 'room:chat', roomId: room.id, message: chatMsg});
+          }
+        }
+      } catch {
+        // ignore malformed frame
+      }
+    });
+  });
+
+  httpServer.on('upgrade', (request, socket, head) => {
+    const reqUrl = request.url || '/';
+    const pathname = reqUrl.split('?')[0];
+    if (pathname === '/ws/voice-interview') {
+      voiceWss.handleUpgrade(request, socket, head, (ws) => {
+        voiceWss.emit('connection', ws, request);
+      });
+    } else if (pathname === '/ws/study-rooms') {
+      roomsWss.handleUpgrade(request, socket, head, (ws) => {
+        roomsWss.emit('connection', ws, request);
+      });
+    }
+    // Note: Do NOT destroy other upgrade paths (e.g. Vite HMR '/') so Vite dev middleware handles them.
   });
 
   if (!isProduction) {

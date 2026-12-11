@@ -184,6 +184,59 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "ownerId", "week", "biggestWin", "challenges", "nextWeekGoal", "confidence", "createdAt", "updatedAt"]
+    },
+    "PublicPortfolio": {
+      "title": "PublicPortfolio",
+      "description": "Sanitized public showcase portfolio with AI-generated project resume bullets and verified 90-day progress stats (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "college": { "type": "string", "maxLength": 150 },
+        "program": { "type": "string", "maxLength": 100 },
+        "trackName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "learningTrack": {
+          "type": "string",
+          "enum": ["web-dev", "data-analytics", "machine-learning", "python", "cybersecurity", "ui-ux", "android", "dsa", "cloud-devops"]
+        },
+        "headline": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "targetOutcome": { "type": "string", "maxLength": 200 },
+        "doneDays": { "type": "number" },
+        "currentStreak": { "type": "number" },
+        "totalXp": { "type": "number" },
+        "levelName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "totalFocusHours": { "type": "number" },
+        "skills": { "type": "array" },
+        "completedProjects": { "type": "array" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "trackName", "learningTrack", "headline", "summary", "doneDays", "currentStreak", "totalXp", "levelName", "totalFocusHours", "skills", "completedProjects", "isPublic", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Publicly shared non-PII progress rank entry for verified learners.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "learningTrack": {
+          "type": "string",
+          "enum": ["web-dev", "data-analytics", "machine-learning", "python", "cybersecurity", "ui-ux", "android", "dsa", "cloud-devops"]
+        },
+        "trackName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "totalXp": { "type": "number" },
+        "currentStreak": { "type": "number" },
+        "doneDays": { "type": "number" },
+        "totalFocusHours": { "type": "number" },
+        "levelName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "learningTrack", "trackName", "totalXp", "currentStreak", "doneDays", "totalFocusHours", "levelName", "updatedAt"]
     }
   },
   "firestore": {
@@ -222,6 +275,14 @@
     "/users/{uid}/weeklyReviews/{reviewId}": {
       "schema": { "$ref": "#/entities/WeeklyReview" },
       "description": "Weekly retrospective reviews."
+    },
+    "/publicPortfolios/{uid}": {
+      "schema": { "$ref": "#/entities/PublicPortfolio" },
+      "description": "Shareable public portfolio & verified 90-day progress proof."
+    },
+    "/publicLeaderboard/{uid}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Shared community leaderboard for verified learners."
     }
   }
 }

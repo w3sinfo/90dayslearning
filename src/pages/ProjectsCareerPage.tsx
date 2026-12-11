@@ -1,10 +1,24 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
-import {Briefcase, FolderGit2, Trash2} from 'lucide-react';
-import {useApp} from '@/context/AuthContext';
 import {
+  Briefcase,
+  Check,
+  Copy,
+  Eye,
+  FileText,
+  FolderGit2,
+  Globe,
+  Printer,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import {useApp} from '@/context/AuthContext';
+import {getTrackDefinition} from '@/data/roadmaps';
+import {
+  fetchPublicPortfolio,
+  publishPublicPortfolio,
   removeDocItem,
   saveInternship,
   saveWeeklyReview,
@@ -12,8 +26,8 @@ import {
   updateUserProfile,
 } from '@/lib/firebase/firestore';
 import {getTodayISO} from '@/lib/utils';
-import {InternshipStatus, ProjectStatus} from '@/types';
-import {Button, Card, Input, ProgressBar, Select, Textarea} from '@/components/ui/primitives';
+import {InternshipStatus, ProjectStatus, ResumeGeneratorResult} from '@/types';
+import {Button, Card, Input, ProgressBar, Select, StatusLabel, Textarea} from '@/components/ui/primitives';
 
 const jobSchema = z.object({
   company: z.string().min(1, 'Company required').max(120),
@@ -22,8 +36,12 @@ const jobSchema = z.object({
   link: z.string().max(500).optional(),
 });
 
-export function ProjectsCareerPage() {
-  const {userDoc, projects, internships, weeklyReviews} = useApp();
+export function ProjectsCareerPage({
+  onPreviewPortfolio,
+}: {
+  onPreviewPortfolio?: (uid: string) => void;
+}) {
+  const {userDoc, stats, projects, internships, weeklyReviews} = useApp();
   const [reviewWeek, setReviewWeek] = useState(1);
   const [reviewDraft, setReviewDraft] = useState<{
     biggestWin?: string;
@@ -32,6 +50,14 @@ export function ProjectsCareerPage() {
     confidence?: number;
   }>({});
   const [reviewSaved, setReviewSaved] = useState('');
+
+  const [targetJd, setTargetJd] = useState('');
+  const [generatingResume, setGeneratingResume] = useState(false);
+  const [resumeError, setResumeError] = useState('');
+  const [resumeData, setResumeData] = useState<ResumeGeneratorResult | null>(null);
+  const [publishingPortfolio, setPublishingPortfolio] = useState(false);
+  const [portfolioIsPublic, setPortfolioIsPublic] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const {
     register,
@@ -43,9 +69,22 @@ export function ProjectsCareerPage() {
     defaultValues: {status: 'Applied'},
   });
 
-  if (!userDoc) return null;
+  useEffect(() => {
+    if (!userDoc?.uid) return;
+    fetchPublicPortfolio(userDoc.uid)
+      .then((pub) => {
+        if (pub) setPortfolioIsPublic(Boolean(pub.isPublic));
+      })
+      .catch(() => {});
+  }, [userDoc?.uid]);
 
+  if (!userDoc || !stats) return null;
+
+  const track = getTrackDefinition(userDoc.learningTrack);
+  const totalFocusHours = Math.round((stats.totalFocusMinutes / 60) * 10) / 10;
   const activeReview = weeklyReviews.find((w) => w.week === reviewWeek);
+  const shareUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/?portfolio=${userDoc.uid}` : '';
 
   const addJob = async (vals: z.infer<typeof jobSchema>) => {
     await saveInternship(userDoc.uid, {
@@ -78,17 +117,335 @@ export function ProjectsCareerPage() {
     setTimeout(() => setReviewSaved(''), 3000);
   };
 
+  const handleGenerateResume = async () => {
+    setGeneratingResume(true);
+    setResumeError('');
+    try {
+      const res = await fetch('/api/career/resume', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          profile: {
+            name: userDoc.name,
+            track: track.name,
+            program: userDoc.program,
+            college: userDoc.college,
+            targetOutcome: userDoc.targetOutcome,
+            skills: userDoc.skills,
+          },
+          stats: {
+            doneDays: stats.doneDays,
+            currentStreak: stats.currentStreak,
+            totalXp: stats.totalXp,
+            totalFocusHours,
+            level: stats.levelInfo.name,
+          },
+          projects: projects.map((p) => ({
+            week: p.week,
+            title: p.title,
+            description: p.description,
+            status: p.status,
+            repoUrl: p.repoUrl,
+            liveUrl: p.liveUrl,
+            learnings: p.learnings,
+          })),
+          internships: internships.map((j) => ({
+            company: j.company,
+            role: j.role,
+            status: j.status,
+          })),
+          targetJobDescription: targetJd,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not generate AI resume.');
+      }
+      setResumeData(data.resume as ResumeGeneratorResult);
+    } catch (err: unknown) {
+      setResumeError(err instanceof Error ? err.message : 'Failed to generate AI resume.');
+    } finally {
+      setGeneratingResume(false);
+    }
+  };
+
+  const handlePublishPortfolio = async (makePublic: boolean) => {
+    setPublishingPortfolio(true);
+    setResumeError('');
+    try {
+      const completedProjects = (
+        resumeData?.projectBullets?.length
+          ? resumeData.projectBullets.map((pb, idx) => {
+              const matched = projects.find(
+                (p) => p.title.toLowerCase() === pb.projectTitle.toLowerCase(),
+              );
+              return {
+                title: pb.projectTitle,
+                week: matched?.week ?? idx + 1,
+                repoUrl: matched?.repoUrl,
+                liveUrl: matched?.liveUrl,
+                bullets: pb.bullets,
+                techStack: pb.techStack,
+              };
+            })
+          : projects
+              .filter((p) => p.status !== 'Not Started')
+              .slice(0, 6)
+              .map((p) => ({
+                title: p.title,
+                week: p.week,
+                repoUrl: p.repoUrl,
+                liveUrl: p.liveUrl,
+                bullets: [p.description || `Completed Week ${p.week} deliverable in ${track.name}.`],
+                techStack: userDoc.skills.slice(0, 4).map((s) => s.name),
+              }))
+      ).slice(0, 20);
+
+      await publishPublicPortfolio(userDoc.uid, {
+        displayName: userDoc.name,
+        photoURL: userDoc.photoURL,
+        college: userDoc.college,
+        program: userDoc.program,
+        trackName: track.name,
+        learningTrack: userDoc.learningTrack,
+        headline:
+          resumeData?.headline ||
+          `${track.name} Builder · ${stats.doneDays}/90 Days Completed`,
+        summary:
+          resumeData?.professionalSummary ||
+          `Focused ${track.name} engineer completing structured daily sprints, technical quizzes, and weekly deliverables (${totalFocusHours} focus hours, ${stats.currentStreak}-day streak).`,
+        targetOutcome: userDoc.targetOutcome,
+        doneDays: stats.doneDays,
+        currentStreak: stats.currentStreak,
+        totalXp: stats.totalXp,
+        levelName: stats.levelInfo.name,
+        totalFocusHours,
+        skills: userDoc.skills,
+        completedProjects,
+        isPublic: makePublic,
+      });
+
+      setPortfolioIsPublic(makePublic);
+      if (makePublic && shareUrl) {
+        await updateUserProfile(userDoc.uid, {portfolioUrl: shareUrl});
+      }
+    } catch (err: unknown) {
+      setResumeError(err instanceof Error ? err.message : 'Failed to update public portfolio.');
+    } finally {
+      setPublishingPortfolio(false);
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      // Clipboard blocked in restricted context
+    }
+  };
+
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Projects, Skills & Career Hub</h1>
+      <div className="print:hidden">
+        <h1 className="font-display text-2xl font-bold">Projects, Skills &amp; Career Hub</h1>
         <p className="text-sm text-slate-500">
-          Manage weekly projects, self-assess skills, record weekly reviews, and track internship applications.
+          Manage weekly projects, generate ATS-matched resume bullets, publish a shareable portfolio, and track applications.
         </p>
       </div>
 
+      {/* AI Resume, ATS Matcher & Public Portfolio Generator */}
+      <Card className="space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800 print:hidden">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+              <FileText className="h-5 w-5 text-electric-500" /> AI Resume &amp; Public Portfolio Studio
+            </h2>
+            <p className="text-xs text-slate-500">
+              Turns your verified projects, skill matrix, and streak metrics into ATS-friendly resume bullets and a live public URL.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusLabel tone={portfolioIsPublic ? 'success' : 'neutral'}>
+              <Globe className="h-3.5 w-3.5" />
+              {portfolioIsPublic ? 'Portfolio Live' : 'Portfolio Private'}
+            </StatusLabel>
+            {portfolioIsPublic && shareUrl && (
+              <>
+                <Button size="sm" variant="outline" onClick={handleCopyShareLink}>
+                  {copiedLink ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-500" /> Copied Link
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" /> Copy Share URL
+                    </>
+                  )}
+                </Button>
+                {onPreviewPortfolio && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => onPreviewPortfolio(userDoc.uid)}
+                  >
+                    <Eye className="h-3.5 w-3.5" /> Preview Public Page
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-3 print:hidden">
+          <label className="block text-xs font-semibold text-slate-500">
+            Target Job Description (optional — enables ATS Keyword Match &amp; Score)
+          </label>
+          <Textarea
+            rows={3}
+            placeholder="Paste a target internship or engineer job description here to score ATS match and highlight missing keywords..."
+            value={targetJd}
+            onChange={(e) => setTargetJd(e.target.value)}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={handleGenerateResume} disabled={generatingResume}>
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {generatingResume ? 'Generating ATS Resume...' : 'Generate AI Resume & ATS Check'}
+              </span>
+            </Button>
+
+            <Button
+              variant="secondary"
+              disabled={publishingPortfolio}
+              onClick={() => void handlePublishPortfolio(true)}
+            >
+              <Globe className="h-4 w-4 text-emerald-500" />
+              <span>
+                {publishingPortfolio
+                  ? 'Publishing...'
+                  : portfolioIsPublic
+                    ? 'Refresh Public Portfolio'
+                    : 'Publish Public Portfolio'}
+              </span>
+            </Button>
+
+            {portfolioIsPublic && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={publishingPortfolio}
+                onClick={() => void handlePublishPortfolio(false)}
+              >
+                Set Private
+              </Button>
+            )}
+
+            {resumeData && (
+              <Button variant="outline" size="sm" onClick={() => window.print()}>
+                <Printer className="h-4 w-4" /> Print / Save PDF
+              </Button>
+            )}
+          </div>
+          {resumeError && <p className="text-xs text-rose-500">{resumeError}</p>}
+        </div>
+
+        {resumeData && (
+          <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-900/70">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/70 pb-3 dark:border-slate-800">
+              <div>
+                <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                  {userDoc.name}
+                </h3>
+                <p className="text-sm font-semibold text-electric-600 dark:text-sky-400">
+                  {resumeData.headline}
+                </p>
+                {(userDoc.college || userDoc.program) && (
+                  <p className="text-xs text-slate-500">
+                    {[userDoc.program, userDoc.college].filter(Boolean).join(' · ')}
+                  </p>
+                )}
+              </div>
+              {typeof resumeData.atsScore === 'number' && (
+                <StatusLabel
+                  tone={resumeData.atsScore >= 75 ? 'success' : 'warning'}
+                  className="text-sm font-bold tabular-nums"
+                >
+                  ATS Match: {resumeData.atsScore}%
+                </StatusLabel>
+              )}
+            </div>
+
+            <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+              {resumeData.professionalSummary}
+            </p>
+
+            {resumeData.skillsHighlighted.length > 0 && (
+              <div className="text-xs">
+                <span className="font-semibold text-slate-500">Highlighted Skills: </span>
+                <span className="font-mono text-slate-800 dark:text-slate-200">
+                  {resumeData.skillsHighlighted.join(' · ')}
+                </span>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <p className="text-xs font-semibold text-slate-500">Verified Project Bullets</p>
+              {resumeData.projectBullets.map((proj, idx) => (
+                <div
+                  key={`${proj.projectTitle}-${idx}`}
+                  className="rounded-xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold">{proj.projectTitle}</p>
+                    <span className="font-mono text-[11px] text-slate-400">
+                      {proj.techStack.join(', ')}
+                    </span>
+                  </div>
+                  <ul className="mt-2 space-y-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                    {proj.bullets.map((b, bi) => (
+                      <li key={bi}>• {b}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {((resumeData.atsKeywordsMissing && resumeData.atsKeywordsMissing.length > 0) ||
+              (resumeData.atsRecommendations && resumeData.atsRecommendations.length > 0)) && (
+              <div className="grid grid-cols-1 gap-3 border-t border-slate-200/70 pt-3 sm:grid-cols-2 dark:border-slate-800 print:hidden">
+                {resumeData.atsKeywordsMissing && resumeData.atsKeywordsMissing.length > 0 && (
+                  <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-xs">
+                    <p className="font-semibold text-amber-700 dark:text-amber-400">
+                      ATS Keywords to Add
+                    </p>
+                    <p className="mt-1 text-slate-600 dark:text-slate-300">
+                      {resumeData.atsKeywordsMissing.join(', ')}
+                    </p>
+                  </div>
+                )}
+                {resumeData.atsRecommendations && resumeData.atsRecommendations.length > 0 && (
+                  <div className="rounded-xl border border-electric-500/25 bg-electric-500/5 p-3 text-xs">
+                    <p className="font-semibold text-electric-600 dark:text-sky-400">
+                      ATS Optimization Tips
+                    </p>
+                    <ul className="mt-1 space-y-0.5 text-slate-600 dark:text-slate-300">
+                      {resumeData.atsRecommendations.map((rec, ri) => (
+                        <li key={ri}>• {rec}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
+
       {/* Weekly Projects */}
-      <Card>
+      <Card className="print:hidden">
         <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold">
           <FolderGit2 className="h-5 w-5 text-electric-500" /> 13-Week Project Tracker
         </h2>
@@ -145,7 +502,7 @@ export function ProjectsCareerPage() {
       </Card>
 
       {/* Skill Assessment + Weekly Review */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 print:hidden">
         <Card className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-bold">Skill Self-Assessment (1–5)</h2>
@@ -237,11 +594,11 @@ export function ProjectsCareerPage() {
       </div>
 
       {/* Resume & Portfolio + Internship Tracker */}
-      <Card className="space-y-5">
+      <Card className="space-y-5 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
           <div>
             <h2 className="flex items-center gap-2 font-display text-lg font-bold">
-              <Briefcase className="h-5 w-5 text-electric-500" /> Internship & Career Pipeline
+              <Briefcase className="h-5 w-5 text-electric-500" /> Internship &amp; Career Pipeline
             </h2>
             <p className="text-xs text-slate-500">
               Track applications alongside your resume and portfolio readiness.
@@ -249,7 +606,7 @@ export function ProjectsCareerPage() {
           </div>
           <div className="w-full max-w-xs space-y-1">
             <div className="flex justify-between text-xs font-medium tabular-nums">
-              <span>Resume & Portfolio Readiness</span>
+              <span>Resume &amp; Portfolio Readiness</span>
               <span>{userDoc.resumeProgress}%</span>
             </div>
             <ProgressBar value={userDoc.resumeProgress} />

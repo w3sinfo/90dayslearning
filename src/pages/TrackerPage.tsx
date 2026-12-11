@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Check, Edit3, Flame, Snowflake} from 'lucide-react';
+import {CalendarSync, Check, Edit3, Flame, Snowflake} from 'lucide-react';
 import {useApp, useTrackRoadmap} from '@/context/AuthContext';
 import {getTrackDefinition} from '@/data/roadmaps';
 import {activateStreakFreeze, upsertDailyProgress} from '@/lib/firebase/firestore';
@@ -7,6 +7,7 @@ import {addDaysISO, cn, formatReadableDate} from '@/lib/utils';
 import {DayStatus} from '@/types';
 import {DailyKnowledgeQuiz} from '@/components/quiz/DailyKnowledgeQuiz';
 import {StreakFreezeCard} from '@/components/streak/StreakFreezeCard';
+import {SmartCatchUpModal} from '@/components/tracker/SmartCatchUpModal';
 import {Button, Card, Input, StatusLabel, Textarea} from '@/components/ui/primitives';
 
 export function TrackerPage() {
@@ -15,6 +16,7 @@ export function TrackerPage() {
   const [selectedDay, setSelectedDay] = useState<number>(stats?.currentDay ?? 1);
   const [saving, setSaving] = useState(false);
   const [freezeError, setFreezeError] = useState('');
+  const [showCatchUp, setShowCatchUp] = useState(false);
 
   if (!userDoc || !stats) return null;
 
@@ -95,10 +97,16 @@ export function TrackerPage() {
             Select any day on the heatmap to mark status, take the topic quiz, activate a Streak Freeze, or save reflections.
           </p>
         </div>
-        <StatusLabel tone="warning" className="text-sm tabular-nums">
-          <Flame className="h-4 w-4" /> {stats.currentStreak} day streak · {stats.doneDays}/90 done ·{' '}
-          {stats.streakFreezes} freeze{stats.streakFreezes === 1 ? '' : 's'}
-        </StatusLabel>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setShowCatchUp(true)}>
+            <CalendarSync className="h-4 w-4 text-electric-500" />
+            <span>Smart Catch-Up Plan</span>
+          </Button>
+          <StatusLabel tone="warning" className="text-sm tabular-nums">
+            <Flame className="h-4 w-4" /> {stats.currentStreak} day streak · {stats.doneDays}/90 done ·{' '}
+            {stats.streakFreezes} freeze{stats.streakFreezes === 1 ? '' : 's'}
+          </StatusLabel>
+        </div>
       </div>
 
       {/* 90-Day Heatmap */}
@@ -341,6 +349,19 @@ export function TrackerPage() {
         </div>
         <StreakFreezeCard targetDay={selectedDay} compact />
       </div>
+
+      {showCatchUp && (
+        <SmartCatchUpModal
+          uid={userDoc.uid}
+          startDate={userDoc.startDate}
+          trackName={track.name}
+          currentDay={stats.currentDay}
+          dailyFocusMinutes={userDoc.dailyFocusMinutes}
+          roadmap={roadmap}
+          progressMap={progressMap}
+          onClose={() => setShowCatchUp(false)}
+        />
+      )}
     </div>
   );
 }
