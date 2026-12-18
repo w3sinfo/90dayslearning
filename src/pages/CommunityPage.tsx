@@ -312,9 +312,11 @@ export function CommunityPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">
-            Live Study Rooms &amp; Cohort Leaderboard
+            <span className="text-gradient-futuristic">
+              Live Study Rooms &amp; Cohort Leaderboard
+            </span>
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
             Co-study with synchronized focus timers, live accountability check-ins, and verified XP rankings.
           </p>
         </div>

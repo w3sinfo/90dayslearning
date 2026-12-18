@@ -1,11 +1,32 @@
 import React from 'react';
-import {Award, CheckCircle2, Lock, Printer} from 'lucide-react';
+import {Award, CheckCircle2, Flame, Medal, Printer, Rocket, Star, Target, Trophy, Zap} from 'lucide-react';
 import {useApp} from '@/context/AuthContext';
 import {getTrackDefinition} from '@/data/roadmaps';
 import {computeBadges, computeWeeklyChallenges, LEVELS} from '@/lib/calculations';
 import {getTodayISO} from '@/lib/utils';
 import {StreakFreezeCard} from '@/components/streak/StreakFreezeCard';
+import {
+  AnimatedCounter,
+  StaggerGroup,
+  StaggerItem,
+} from '@/components/ui/motion';
+import {Badge3D, ProgressRing3D, Tilt3DCard, XpBadge3D} from '@/components/ui/spatial3d';
 import {Button, Card, ProgressBar, StatusLabel} from '@/components/ui/primitives';
+
+const BADGE_VISUALS: Array<{
+  variant: 'gold' | 'cyan' | 'emerald' | 'violet';
+  tone: 'amber' | 'cyan' | 'emerald' | 'violet';
+  icon: React.ElementType;
+}> = [
+  {variant: 'cyan', tone: 'cyan', icon: Rocket},
+  {variant: 'gold', tone: 'amber', icon: Flame},
+  {variant: 'emerald', tone: 'emerald', icon: Target},
+  {variant: 'violet', tone: 'violet', icon: Trophy},
+  {variant: 'gold', tone: 'amber', icon: Star},
+  {variant: 'cyan', tone: 'cyan', icon: Zap},
+  {variant: 'emerald', tone: 'emerald', icon: CheckCircle2},
+  {variant: 'violet', tone: 'violet', icon: Medal},
+];
 
 export function AchievementsPage() {
   const {userDoc, stats, flashcards} = useApp();
@@ -16,18 +37,25 @@ export function AchievementsPage() {
   const challenges = computeWeeklyChallenges(stats, dueCardsCount, flashcards.length);
   const track = getTrackDefinition(userDoc.learningTrack);
   const certificateUnlocked = stats.doneDays >= 75;
+  const certProgressPct = Math.min(100, Math.round((stats.doneDays / 75) * 100));
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Gamification & Milestones</h1>
-          <p className="text-sm text-slate-500">
-            Earn XP from completed days, topic quizzes, Pomodoro focus blocks, and shipped projects.
-          </p>
+        <div className="flex items-center gap-3.5">
+          <XpBadge3D className="h-12 w-12" />
+          <div>
+            <h1 className="font-display text-2xl font-bold">
+              <span className="text-gradient-futuristic">Gamification & Milestones</span>
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
+              Earn XP from completed days, topic quizzes, Pomodoro focus blocks, and shipped projects.
+            </p>
+          </div>
         </div>
         <StatusLabel tone="info" className="text-sm tabular-nums">
-          Level {stats.levelInfo.level}: {stats.levelInfo.name} · {stats.totalXp} XP ({stats.availableXp} spendable)
+          Level {stats.levelInfo.level}: {stats.levelInfo.name} ·{' '}
+          <AnimatedCounter value={stats.totalXp} suffix=" XP" /> ({stats.availableXp} spendable)
         </StatusLabel>
       </div>
 
@@ -37,10 +65,10 @@ export function AchievementsPage() {
       </div>
 
       {/* Level Ladder */}
-      <Card className="space-y-3 print:hidden">
+      <Card className="holo-glass space-y-3 print:hidden">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-base font-bold">Level Progression</h2>
-          <span className="font-mono text-xs text-slate-500 tabular-nums">
+          <span className="font-mono text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
             {stats.levelInfo.nextMinXp
               ? `${stats.totalXp} / ${stats.levelInfo.nextMinXp} XP`
               : 'Max Level Reached'}
@@ -53,10 +81,10 @@ export function AchievementsPage() {
             return (
               <div
                 key={l.level}
-                className={`rounded-xl border p-2.5 text-xs ${
+                className={`rounded-xl border p-2.5 text-xs transition-all ${
                   reached
-                    ? 'border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300'
-                    : 'border-slate-200 text-slate-400 dark:border-slate-800'
+                    ? 'border-[#22D3EE]/50 bg-gradient-to-br from-[#0EA5E9]/18 to-[#8B5CF6]/12 text-[#0284C7] shadow-[0_8px_18px_-10px_rgba(34,211,238,0.5)] dark:text-[#67E8F9]'
+                    : 'border-slate-200 text-slate-400 dark:border-[#26344D]/80'
                 }`}
               >
                 <p className="font-semibold">
@@ -70,16 +98,16 @@ export function AchievementsPage() {
       </Card>
 
       {/* Weekly Challenges */}
-      <Card className="space-y-3 print:hidden">
+      <Card className="holo-glass space-y-3 print:hidden">
         <h2 className="font-display text-base font-bold">Weekly Challenges</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {challenges.map((c) => (
             <div
               key={c.id}
-              className="rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+              className="rounded-xl border border-slate-200/80 bg-white/40 p-4 transition-all hover:border-[#22D3EE]/50 dark:border-[#26344D] dark:bg-[#0B1530]/60"
             >
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-electric-500">+{c.rewardXp} XP</span>
+                <span className="font-semibold text-[#2563EB] dark:text-[#22D3EE]">+{c.rewardXp} XP</span>
                 <span className="font-mono text-slate-500 tabular-nums">
                   {c.progress}/{c.target}
                 </span>
@@ -91,58 +119,81 @@ export function AchievementsPage() {
         </div>
       </Card>
 
-      {/* Achievement Badges */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
-        {badges.map((b) => (
-          <Card key={b.id} className={b.unlocked ? 'border-emerald-500/40' : 'opacity-75'}>
-            <div className="mb-2 flex items-center justify-between">
-              {b.unlocked ? (
-                <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-              ) : (
-                <Lock className="h-4 w-4 text-slate-400" />
-              )}
-              <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
-                {b.progress} / {b.target}
-              </span>
-            </div>
-            <h3 className="font-display text-base font-bold">{b.title}</h3>
-            <p className="mb-3 text-xs text-slate-500">{b.description}</p>
-            <ProgressBar value={(b.progress / b.target) * 100} />
-          </Card>
-        ))}
-      </div>
+      {/* 3D Metallic Rotating Achievement Badges */}
+      <StaggerGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
+        {badges.map((b, idx) => {
+          const visual = BADGE_VISUALS[idx % BADGE_VISUALS.length];
+          return (
+            <StaggerItem key={b.id}>
+              <Tilt3DCard
+                tone={b.unlocked ? visual.tone : 'blue'}
+                glowAlways={b.unlocked}
+                className="group"
+                contentClassName="flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <Badge3D
+                    unlocked={b.unlocked}
+                    variant={visual.variant}
+                    icon={visual.icon}
+                    size="md"
+                  />
+                  <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
+                    {b.progress} / {b.target}
+                  </span>
+                </div>
+                <div className={b.unlocked ? '' : 'opacity-80'}>
+                  <h3 className="font-display text-base font-bold">{b.title}</h3>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-[#94A3B8]">{b.description}</p>
+                </div>
+                <ProgressBar value={(b.progress / b.target) * 100} />
+              </Tilt3DCard>
+            </StaggerItem>
+          );
+        })}
+      </StaggerGroup>
 
-      {/* Completion Certificate */}
-      <Card className="border-2 border-electric-500/30 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-8 text-center text-white">
-        <Award className="mx-auto h-12 w-12 text-amber-400" />
-        <p className="mt-3 text-xs font-semibold tracking-widest text-sky-300 uppercase">
-          Certificate of Completion
-        </p>
-        <h2 className="mt-2 font-display text-3xl font-extrabold">{userDoc.name}</h2>
-        <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-200">
-          Successfully completed the 90-Day Learning Command Center curriculum in{' '}
-          <strong className="text-white">{track.name}</strong> with{' '}
-          <span className="font-mono tabular-nums">{stats.totalXp}</span> XP and{' '}
-          <span className="font-mono tabular-nums">
-            {(stats.totalFocusMinutes / 60).toFixed(1)}
-          </span>{' '}
-          hours of focused deep work.
-        </p>
-        <div className="mt-5 print:hidden">
-          {certificateUnlocked ? (
-            <Button
-              onClick={() => window.print()}
-              className="bg-white text-navy-950 hover:bg-slate-100"
-            >
-              <Printer className="h-4 w-4" /> Print Certificate
-            </Button>
-          ) : (
-            <p className="text-xs text-slate-300 tabular-nums">
-              Complete 75 full days to unlock your printable certificate ({stats.doneDays}/75).
-            </p>
-          )}
+      {/* Holographic Completion Certificate with 3D Progress Ring */}
+      <Card className="hero-mesh-3d border border-[#22D3EE]/35 p-8 text-center text-white">
+        <div className="relative z-10 flex flex-col items-center justify-center gap-4">
+          <ProgressRing3D
+            value={certProgressPct}
+            size={104}
+            strokeWidth={7}
+            gradientId="cert-progress-ring-3d"
+          >
+            <Award className="h-9 w-9 text-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.65)]" />
+          </ProgressRing3D>
+          <p className="text-xs font-semibold tracking-widest text-[#67E8F9] uppercase">
+            Certificate of Completion
+          </p>
+          <h2 className="font-display text-3xl font-extrabold">{userDoc.name}</h2>
+          <p className="mx-auto max-w-xl text-sm leading-relaxed text-slate-200">
+            Successfully completed the 90-Day Learning Command Center curriculum in{' '}
+            <strong className="text-white">{track.name}</strong> with{' '}
+            <span className="font-mono tabular-nums">{stats.totalXp}</span> XP and{' '}
+            <span className="font-mono tabular-nums">
+              {(stats.totalFocusMinutes / 60).toFixed(1)}
+            </span>{' '}
+            hours of focused deep work.
+          </p>
+          <div className="mt-2 print:hidden">
+            {certificateUnlocked ? (
+              <Button
+                onClick={() => window.print()}
+                className="bg-white from-white via-white to-slate-100 text-[#080d1c] hover:bg-slate-100"
+              >
+                <Printer className="h-4 w-4" /> Print Certificate
+              </Button>
+            ) : (
+              <p className="text-xs text-slate-300 tabular-nums">
+                Complete 75 full days to unlock your printable certificate ({stats.doneDays}/75).
+              </p>
+            )}
+          </div>
         </div>
       </Card>
     </div>
   );
 }
+

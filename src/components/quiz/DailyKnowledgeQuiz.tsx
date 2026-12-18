@@ -13,6 +13,7 @@ import {calculateQuizXp, getDailyQuizQuestions} from '@/data/quizzes';
 import {upsertDailyProgress} from '@/lib/firebase/firestore';
 import {cn, getTodayISO} from '@/lib/utils';
 import {DailyProgress, QuizQuestion, TrackId} from '@/types';
+import {CelebrationBurst} from '@/components/ui/motion';
 import {Button, Card, ProgressBar, StatusLabel} from '@/components/ui/primitives';
 
 interface DailyKnowledgeQuizProps {
@@ -54,6 +55,7 @@ export function DailyKnowledgeQuiz({
   const [generatingAi, setGeneratingAi] = useState(false);
   const [aiError, setAiError] = useState('');
   const [isAiSet, setIsAiSet] = useState(false);
+  const [perfectBurstKey, setPerfectBurstKey] = useState(0);
 
   useEffect(() => {
     setQuestions(curatedQuestions);
@@ -87,6 +89,9 @@ export function DailyKnowledgeQuiz({
   const handleSubmitQuiz = async () => {
     if (!allAnswered || saving) return;
     setSubmitted(true);
+    if (scorePct === 100) {
+      setPerfectBurstKey(Date.now());
+    }
     setSaving(true);
     setSaveError('');
     try {
@@ -149,16 +154,17 @@ export function DailyKnowledgeQuiz({
   };
 
   return (
-    <Card className="space-y-4">
+    <Card className="relative space-y-4">
+      <CelebrationBurst triggerKey={perfectBurstKey} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs font-medium text-electric-500">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#0EA5E9] dark:text-[#22D3EE]">
             <GraduationCap className="h-4 w-4 shrink-0" />
             <span>
               Day {dayNumber} Knowledge Check · {isAiSet ? 'AI Generated' : 'Topic Quiz'}
             </span>
           </div>
-          <h2 className="mt-1 truncate font-display text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="mt-1 truncate font-display text-lg font-bold text-slate-900 dark:text-[#F8FAFC]">
             {topic}
           </h2>
           {typeof existingEntry?.quizScore === 'number' &&
@@ -167,7 +173,7 @@ export function DailyKnowledgeQuiz({
               Best recorded: {existingEntry.quizScore}% · +{existingEntry.quizXpEarned ?? 0} XP earned
             </p>
           ) : (
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-[#94A3B8]">
               Score 80%+ to earn +40 XP · 60%+ earns +25 XP
             </p>
           )}
@@ -180,7 +186,7 @@ export function DailyKnowledgeQuiz({
             onClick={handleGenerateAiQuiz}
             disabled={generatingAi}
           >
-            <Sparkles className="h-3.5 w-3.5 text-electric-500" />
+            <Sparkles className="h-3.5 w-3.5 text-[#0EA5E9] dark:text-[#22D3EE]" />
             {generatingAi ? 'Generating...' : 'Fresh AI Quiz'}
           </Button>
         </div>
@@ -192,7 +198,7 @@ export function DailyKnowledgeQuiz({
       {!submitted && currentQ ? (
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
+            <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums dark:text-[#94A3B8]">
               <span>
                 Question {activeIndex + 1} of {questions.length}
               </span>
@@ -214,12 +220,12 @@ export function DailyKnowledgeQuiz({
                   type="button"
                   onClick={() => setActiveIndex(idx)}
                   className={cn(
-                    'min-h-[36px] min-w-[40px] rounded-lg border px-2.5 font-mono text-xs font-semibold tabular-nums transition-colors',
+                    'min-h-[36px] min-w-[40px] rounded-lg border px-2.5 font-mono text-xs font-semibold tabular-nums transition-all',
                     isCurrent
-                      ? 'border-electric-500 bg-electric-500 text-white'
+                      ? 'border-[#0EA5E9] bg-gradient-to-r from-[#2563EB] to-[#0EA5E9] text-white shadow-[0_0_12px_-3px_rgba(14,165,233,0.6)]'
                       : isAnswered
                         ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                        : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-slate-700 dark:text-slate-400',
+                        : 'border-slate-200 text-slate-500 hover:border-[#0EA5E9]/50 dark:border-[#26344D] dark:text-[#94A3B8]',
                   )}
                 >
                   Q{idx + 1}
@@ -229,8 +235,8 @@ export function DailyKnowledgeQuiz({
           </div>
 
           {/* Active Question */}
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-            <p className="text-sm font-semibold leading-relaxed text-slate-900 dark:text-slate-100">
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-[#26344D] dark:bg-[#0B1530]/75">
+            <p className="text-sm font-semibold leading-relaxed text-slate-900 dark:text-[#F8FAFC]">
               {currentQ.question}
             </p>
             <div className={cn('mt-3 grid gap-2', compact ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2')}>
@@ -242,18 +248,18 @@ export function DailyKnowledgeQuiz({
                     type="button"
                     onClick={() => handleSelectOption(currentQ.id, oIdx)}
                     className={cn(
-                      'flex min-h-[44px] items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-colors',
+                      'flex min-h-[44px] items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-all',
                       selected
-                        ? 'border-electric-500 bg-electric-500/10 font-medium text-slate-900 dark:text-white'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-electric-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300',
+                        ? 'border-[#22D3EE]/80 bg-[#0EA5E9]/12 font-medium text-slate-900 shadow-[0_0_14px_-6px_rgba(34,211,238,0.55)] dark:text-[#F8FAFC]'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-[#0EA5E9]/60 dark:border-[#26344D] dark:bg-[#101A30] dark:text-slate-300 dark:hover:bg-[#14223D]',
                     )}
                   >
                     <span
                       className={cn(
                         'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border font-mono text-[11px] font-bold',
                         selected
-                          ? 'border-electric-500 bg-electric-500 text-white'
-                          : 'border-slate-300 text-slate-500 dark:border-slate-600',
+                          ? 'border-[#22D3EE] bg-gradient-to-br from-[#2563EB] to-[#0EA5E9] text-white'
+                          : 'border-slate-300 text-slate-500 dark:border-[#26344D] dark:text-[#94A3B8]',
                       )}
                     >
                       {String.fromCharCode(65 + oIdx)}

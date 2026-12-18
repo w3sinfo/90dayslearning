@@ -361,8 +361,10 @@ export function CodeSandboxPage({
       {/* Header & Primary Controls */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
-          <h1 className="font-display text-2xl font-bold">Live Code Sandbox</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="font-display text-2xl font-bold">
+            <span className="text-gradient-futuristic">Live Code Sandbox</span>
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
             Write and test HTML/CSS, JavaScript, or Python with an instant assertion runner and console.
           </p>
         </div>
@@ -371,7 +373,7 @@ export function CodeSandboxPage({
           <div
             role="tablist"
             aria-label="Sandbox language"
-            className="inline-flex rounded-xl border border-slate-200/90 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900"
+            className="inline-flex rounded-xl border border-slate-200/90 bg-slate-100/80 p-1 dark:border-[#26344D] dark:bg-[#0B1530]"
           >
             {LANGUAGE_OPTIONS.map((opt) => {
               const active = language === opt.id;
@@ -383,9 +385,9 @@ export function CodeSandboxPage({
                   aria-selected={active}
                   onClick={() => handleLanguageChange(opt.id)}
                   className={cn(
-                    'min-h-[36px] rounded-lg px-3 text-xs font-semibold transition-all whitespace-nowrap',
+                    'min-h-[36px] cursor-pointer rounded-lg px-3 text-xs font-semibold transition-all whitespace-nowrap',
                     active
-                      ? 'bg-electric-500 text-white shadow-xs'
+                      ? 'bg-gradient-to-r from-[#2563EB] to-[#0EA5E9] text-white shadow-sm shadow-blue-500/25'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white',
                   )}
                 >

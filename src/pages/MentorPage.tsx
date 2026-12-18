@@ -54,7 +54,10 @@ import {
   TrackId,
 } from '@/types';
 import {VoiceInterviewPanel} from '@/components/mentor/VoiceInterviewPanel';
+import {SceneErrorBoundary} from '@/components/ui/spatial3d';
 import {Button, Card, Input, ProgressBar, Select, Textarea} from '@/components/ui/primitives';
+
+const HoloOrbScene = React.lazy(() => import('@/components/three/HoloOrbScene'));
 
 export interface SandboxSnippetPayload {
   language: SandboxLanguage;
@@ -945,14 +948,37 @@ export function MentorPage({
 
   return (
     <div className="space-y-6">
-      {/* Studio Header */}
+      {/* Studio Header with 3D Holographic AI Orb */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold">AI Mentor &amp; Study Guide Studio</h1>
-          <p className="text-sm text-slate-500 tabular-nums">
-            {track.name} · Day {selectedDay}/90 · {stats.completionRate}% course completion ·{' '}
-            {stats.currentStreak}d streak · {remainingTasks.length} tasks remaining today
-          </p>
+        <div className="flex items-center gap-4">
+          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[#22D3EE]/35 bg-[#060b18] shadow-[0_0_24px_-6px_rgba(34,211,238,0.5)]">
+            <SceneErrorBoundary
+              fallback={
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0ea5e9]/30 to-[#8b5cf6]/30 text-[#22d3ee]">
+                  <Bot className="h-7 w-7" />
+                </div>
+              }
+            >
+              <React.Suspense
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center text-[#22d3ee]">
+                    <Bot className="h-6 w-6" />
+                  </div>
+                }
+              >
+                <HoloOrbScene active={streaming || generatingGuide} className="h-full w-full" />
+              </React.Suspense>
+            </SceneErrorBoundary>
+          </div>
+          <div>
+            <h1 className="font-display text-2xl font-bold">
+              <span className="text-gradient-futuristic">AI Mentor &amp; Study Guide Studio</span>
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-[#94A3B8] tabular-nums">
+              {track.name} · Day {selectedDay}/90 · {stats.completionRate}% course completion ·{' '}
+              {stats.currentStreak}d streak · {remainingTasks.length} tasks remaining today
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1150,8 +1176,28 @@ export function MentorPage({
           <div className="flex-1 space-y-4 overflow-y-auto p-5">
             {messages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center space-y-4 text-center">
-                <div className="rounded-2xl bg-electric-500/10 p-4 text-electric-500">
-                  <Bot className="h-8 w-8" />
+                <div className="relative h-44 w-44">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-4 rounded-full bg-gradient-to-tr from-[#22D3EE]/30 via-[#2563EB]/20 to-[#A855F7]/30 blur-2xl"
+                  />
+                  <SceneErrorBoundary
+                    fallback={
+                      <div className="flex h-full w-full items-center justify-center rounded-full border border-[#22D3EE]/35 bg-[#060b18] text-[#22D3EE]">
+                        <Bot className="h-12 w-12" />
+                      </div>
+                    }
+                  >
+                    <React.Suspense
+                      fallback={
+                        <div className="flex h-full w-full items-center justify-center text-[#22D3EE]">
+                          <Bot className="h-10 w-10" />
+                        </div>
+                      }
+                    >
+                      <HoloOrbScene active={streaming} className="relative z-10 h-full w-full" />
+                    </React.Suspense>
+                  </SceneErrorBoundary>
                 </div>
                 <div className="max-w-md space-y-1">
                   <p className="font-display text-lg font-bold">

@@ -50,21 +50,23 @@ export function ResourcesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold">Learning Resources</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="font-display text-2xl font-bold">
+            <span className="text-gradient-futuristic">Learning Resources</span>
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
             Save documentation, tutorials, courses, and reference tools.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 dark:border-[#26344D] dark:bg-[#0B1530]">
           {(['All', ...CATEGORIES] as const).map((cat) => (
             <button
               key={cat}
               onClick={() => setFilterCat(cat)}
-              className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`min-h-[36px] cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
                 filterCat === cat
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                  ? 'bg-gradient-to-r from-[#2563EB] to-[#0EA5E9] text-white shadow-sm shadow-blue-500/25'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               {cat}
@@ -111,15 +113,15 @@ export function ResourcesPage() {
       </Card>
 
       {visible.length === 0 ? (
-        <Card className="py-12 text-center text-sm text-slate-500">
+        <Card className="py-12 text-center text-sm text-slate-500 dark:text-[#94A3B8]">
           No resources saved in this category yet.
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {visible.map((r) => (
-            <Card key={r.id} className="flex flex-col justify-between space-y-3">
+            <Card key={r.id} interactive className="flex flex-col justify-between space-y-3">
               <div>
-                <p className="text-xs font-semibold text-electric-500">{r.category}</p>
+                <p className="text-xs font-semibold text-[#2563EB] dark:text-[#22D3EE]">{r.category}</p>
                 <h3 className="mt-1 font-display text-base font-bold text-slate-900 dark:text-white">
                   {r.title}
                 </h3>

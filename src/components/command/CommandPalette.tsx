@@ -232,7 +232,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/55 px-4 pt-16 backdrop-blur-xs sm:pt-24"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#080d1c]/65 px-4 pt-16 backdrop-blur-sm sm:pt-24"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -241,10 +241,10 @@ export function CommandPalette({
       <div
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
-        className="surface-card animate-modal-reveal w-full max-w-xl overflow-hidden rounded-2xl"
+        className="surface-card surface-card-glow animate-modal-reveal w-full max-w-xl overflow-hidden rounded-2xl"
       >
-        <div className="flex items-center gap-3 border-b border-slate-200/80 px-4 py-3 dark:border-slate-800">
-          <Search className="h-4 w-4 shrink-0 text-electric-500" />
+        <div className="flex items-center gap-3 border-b border-slate-200/80 px-4 py-3 dark:border-[#26344D]">
+          <Search className="h-4 w-4 shrink-0 text-[#0EA5E9]" />
           <input
             ref={inputRef}
             value={queryText}
@@ -256,7 +256,7 @@ export function CommandPalette({
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 dark:hover:bg-[#14223D]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -279,17 +279,17 @@ export function CommandPalette({
                     onMouseEnter={() => setActiveIdx(idx)}
                     onClick={() => runItem(item)}
                     className={cn(
-                      'flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors',
+                      'flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-all duration-150',
                       isSelected
-                        ? 'bg-electric-500 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800/70',
+                        ? 'bg-gradient-to-r from-[#2563EB] to-[#0EA5E9] text-white shadow-sm shadow-blue-500/25'
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#14223D]/80',
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <Icon
                         className={cn(
                           'h-4 w-4 shrink-0',
-                          isSelected ? 'text-white' : 'text-electric-500',
+                          isSelected ? 'text-white' : 'text-[#0EA5E9]',
                         )}
                       />
                       <div className="min-w-0">

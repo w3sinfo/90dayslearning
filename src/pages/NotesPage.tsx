@@ -115,8 +115,10 @@ export function NotesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold">Notes & Learning Journal</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="font-display text-2xl font-bold">
+            <span className="text-gradient-futuristic">Notes &amp; Learning Journal</span>
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
             Capture concepts with structured templates, or convert notes into spaced-repetition flashcards.
           </p>
         </div>
@@ -135,7 +137,7 @@ export function NotesPage() {
         <Card className="h-fit space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold">
-              <NotebookPen className="h-5 w-5 text-electric-500" />
+              <NotebookPen className="h-5 w-5 text-[#0EA5E9]" />
               {editing ? 'Edit Note' : 'New Journal Entry'}
             </h2>
           </div>
@@ -147,7 +149,7 @@ export function NotesPage() {
                   key={tpl.label}
                   type="button"
                   onClick={() => applyTemplate(tpl)}
-                  className="min-h-[34px] rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-electric-400 hover:text-electric-500 dark:border-slate-700 dark:text-slate-300"
+                  className="min-h-[34px] cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-[#0EA5E9] hover:text-[#2563EB] dark:border-[#26344D] dark:text-slate-300 dark:hover:text-[#22D3EE]"
                 >
                   + {tpl.label}
                 </button>
@@ -193,14 +195,14 @@ export function NotesPage() {
 
         <div className="space-y-4 lg:col-span-2">
           {filtered.length === 0 ? (
-            <Card className="py-12 text-center text-sm text-slate-500">
+            <Card className="py-12 text-center text-sm text-slate-500 dark:text-[#94A3B8]">
               No notes found. Create your first learning journal entry on the left.
             </Card>
           ) : (
             filtered.map((n) => {
               const words = n.content.trim().split(/\s+/).filter(Boolean).length;
               return (
-                <Card key={n.id} className="space-y-2.5">
+                <Card key={n.id} interactive className="space-y-2.5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">

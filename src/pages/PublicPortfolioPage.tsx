@@ -87,10 +87,14 @@ export function PublicPortfolioPage({
   const completionPct = Math.round((portfolio.doneDays / 90) * 100);
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 dark:bg-[#070c1c] dark:text-slate-100 lg:px-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="relative min-h-screen overflow-hidden bg-[var(--bg-primary)] px-4 py-8 text-[var(--text-primary)] lg:px-8">
+      <div className="ambient-layer" aria-hidden="true">
+        <div className="ambient-orb ambient-orb-primary" />
+        <div className="ambient-orb ambient-orb-secondary" />
+      </div>
+      <div className="relative z-10 mx-auto max-w-4xl space-y-6">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-xs font-semibold text-electric-500">
+          <span className="font-mono text-xs font-semibold text-[#2563EB] dark:text-[#22D3EE]">
             VERIFIED 90-DAY ENGINEERING PORTFOLIO
           </span>
           <Button size="sm" variant="outline" onClick={onExitPublicView}>
@@ -99,7 +103,7 @@ export function PublicPortfolioPage({
         </div>
 
         {/* Hero Identity Card */}
-        <Card className="space-y-4 p-6 sm:p-8">
+        <Card glow className="space-y-4 p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-4">
               {portfolio.photoURL ? (
@@ -107,16 +111,18 @@ export function PublicPortfolioPage({
                   src={portfolio.photoURL}
                   alt={portfolio.displayName}
                   referrerPolicy="no-referrer"
-                  className="h-16 w-16 rounded-2xl object-cover"
+                  className="h-16 w-16 rounded-2xl object-cover ring-2 ring-[#0EA5E9]/40"
                 />
               ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-electric-500 font-display text-2xl font-bold text-white">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563EB] via-[#0EA5E9] to-[#8B5CF6] font-display text-2xl font-bold text-white shadow-lg shadow-blue-500/30">
                   {portfolio.displayName[0]?.toUpperCase() || 'L'}
                 </div>
               )}
               <div>
-                <h1 className="font-display text-2xl font-bold">{portfolio.displayName}</h1>
-                <p className="text-sm font-medium text-electric-600 dark:text-sky-400">
+                <h1 className="font-display text-2xl font-bold">
+                  <span className="text-gradient-futuristic">{portfolio.displayName}</span>
+                </h1>
+                <p className="text-sm font-medium text-[#2563EB] dark:text-[#22D3EE]">
                   {portfolio.headline}
                 </p>
                 {(portfolio.college || portfolio.program || portfolio.trackName) && (

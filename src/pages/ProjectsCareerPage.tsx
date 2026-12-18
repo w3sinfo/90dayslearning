@@ -250,20 +250,22 @@ export function ProjectsCareerPage({
   return (
     <div className="space-y-8">
       <div className="print:hidden">
-        <h1 className="font-display text-2xl font-bold">Projects, Skills &amp; Career Hub</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="font-display text-2xl font-bold">
+          <span className="text-gradient-futuristic">Projects, Skills &amp; Career Hub</span>
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
           Manage weekly projects, generate ATS-matched resume bullets, publish a shareable portfolio, and track applications.
         </p>
       </div>
 
       {/* AI Resume, ATS Matcher & Public Portfolio Generator */}
-      <Card className="space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800 print:hidden">
+      <Card glow className="space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 dark:border-[#26344D]/70 print:hidden">
           <div>
             <h2 className="flex items-center gap-2 font-display text-lg font-bold">
-              <FileText className="h-5 w-5 text-electric-500" /> AI Resume &amp; Public Portfolio Studio
+              <FileText className="h-5 w-5 text-[#0EA5E9]" /> AI Resume &amp; Public Portfolio Studio
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
               Turns your verified projects, skill matrix, and streak metrics into ATS-friendly resume bullets and a live public URL.
             </p>
           </div>

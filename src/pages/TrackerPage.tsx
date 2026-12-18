@@ -54,11 +54,11 @@ export function TrackerPage() {
   };
 
   const statusStyles: Record<DayStatus, string> = {
-    done: 'bg-emerald-600 text-white hover:bg-emerald-700',
-    partial: 'bg-amber-500 text-white hover:bg-amber-600',
-    missed: 'bg-rose-600 text-white hover:bg-rose-700',
+    done: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-500/25 hover:brightness-110',
+    partial: 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-sm shadow-amber-500/25 hover:brightness-110',
+    missed: 'bg-gradient-to-br from-rose-500 to-rose-700 text-white hover:brightness-110',
     pending:
-      'bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
+      'bg-slate-200/80 text-slate-700 hover:bg-slate-300/90 dark:bg-[#14223D] dark:text-slate-300 dark:border dark:border-[#26344D]/80 dark:hover:border-[#0EA5E9]/50 dark:hover:bg-[#1b2c4e]',
   };
 
   const track = getTrackDefinition(userDoc.learningTrack);
@@ -92,14 +92,16 @@ export function TrackerPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold">90-Day Interactive Tracker</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="font-display text-2xl font-bold">
+            <span className="text-gradient-futuristic">90-Day Interactive Tracker</span>
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
             Select any day on the heatmap to mark status, take the topic quiz, activate a Streak Freeze, or save reflections.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary" onClick={() => setShowCatchUp(true)}>
-            <CalendarSync className="h-4 w-4 text-electric-500" />
+            <CalendarSync className="h-4 w-4 text-[#0EA5E9]" />
             <span>Smart Catch-Up Plan</span>
           </Button>
           <StatusLabel tone="warning" className="text-sm tabular-nums">
@@ -113,21 +115,21 @@ export function TrackerPage() {
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-base font-bold">90-Day Completion Heatmap</h2>
-          <div className="flex flex-wrap gap-4 text-xs text-slate-500">
+          <div className="flex flex-wrap gap-4 text-xs text-slate-500 dark:text-[#94A3B8]">
             <span className="flex items-center gap-1.5">
-              <i className="h-3 w-3 rounded bg-emerald-600" /> Done
+              <i className="h-3 w-3 rounded bg-gradient-to-br from-emerald-500 to-teal-600" /> Done
             </span>
             <span className="flex items-center gap-1.5">
-              <i className="h-3 w-3 rounded bg-amber-500" /> Partial
+              <i className="h-3 w-3 rounded bg-gradient-to-br from-amber-400 to-orange-500" /> Partial
             </span>
             <span className="flex items-center gap-1.5">
-              <i className="h-3 w-3 rounded bg-sky-500" /> Frozen
+              <i className="h-3 w-3 rounded bg-gradient-to-br from-[#0EA5E9] to-[#2563EB]" /> Frozen
             </span>
             <span className="flex items-center gap-1.5">
-              <i className="h-3 w-3 rounded bg-rose-600" /> Missed
+              <i className="h-3 w-3 rounded bg-gradient-to-br from-rose-500 to-rose-700" /> Missed
             </span>
             <span className="flex items-center gap-1.5">
-              <i className="h-3 w-3 rounded bg-slate-300 dark:bg-slate-700" /> Pending
+              <i className="h-3 w-3 rounded bg-slate-300 dark:bg-[#14223D] dark:border dark:border-[#26344D]" /> Pending
             </span>
           </div>
         </div>
@@ -148,10 +150,12 @@ export function TrackerPage() {
                 }}
                 title={`Day ${r.dayNumber}: ${p?.customTopic || r.topic}${isFrozen ? ' (Streak Frozen)' : ''}`}
                 className={cn(
-                  'flex aspect-square min-h-[34px] items-center justify-center rounded-lg font-mono text-xs font-semibold tabular-nums transition-transform',
-                  isFrozen ? 'bg-sky-500 text-white hover:bg-sky-600' : statusStyles[st],
-                  isToday && 'ring-2 ring-electric-500 ring-offset-2 dark:ring-offset-slate-900',
-                  isSelected && 'scale-105 outline-2 outline-slate-900 dark:outline-white',
+                  'flex aspect-square min-h-[34px] cursor-pointer items-center justify-center rounded-lg font-mono text-xs font-semibold tabular-nums transition-all duration-150 hover:-translate-y-0.5 active:scale-95',
+                  isFrozen
+                    ? 'bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-white shadow-sm shadow-sky-500/30 hover:brightness-110'
+                    : statusStyles[st],
+                  isToday && 'ring-2 ring-[#22D3EE] ring-offset-2 dark:ring-offset-[#080d1c]',
+                  isSelected && 'scale-105 shadow-md outline-2 outline-slate-900 dark:outline-white',
                 )}
               >
                 {r.dayNumber}

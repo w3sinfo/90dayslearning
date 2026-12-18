@@ -5,64 +5,145 @@
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-navy-950: #070c1c;
-  --color-navy-900: #0a1230;
-  --color-navy-800: #111c44;
-  --color-electric-500: #0b6bff;
-  --color-electric-600: #0957d4;
+
+  /* Core Brand & Futuristic Command-Center Palette */
+  --color-navy-950: #080d1c;
+  --color-navy-900: #0b1530;
+  --color-navy-800: #101a30;
+  --color-navy-700: #14223d;
+  --color-electric-500: #2563eb;
+  --color-electric-600: #1d4ed8;
+  --color-electric-400: #0ea5e9;
+  --color-cyan-accent: #22d3ee;
+  --color-purple-accent: #8b5cf6;
+  --color-slate-border: #26344d;
 }
 
+/* =====================================================================
+   FUTURISTIC DESIGN TOKENS (LIGHT + DARK DUAL THEME)
+   ===================================================================== */
 :root {
-  --surface-canvas: #f6f8fc;
-  --surface-card: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --border-subtle: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(15, 23, 42, 0.16);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px -4px rgba(15, 23, 42, 0.05);
-  --shadow-card-hover: 0 6px 22px -6px rgba(11, 107, 255, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --scrollbar-thumb: rgba(100, 116, 139, 0.3);
+  --bg-primary: #f4f7fc;
+  --bg-secondary: #eaf0fa;
+  --surface-canvas: #f4f7fc;
+  --surface-primary: rgba(255, 255, 255, 0.88);
+  --surface-secondary: #eef3fb;
+  --surface-card: rgba(255, 255, 255, 0.9);
+  --surface-glass: rgba(255, 255, 255, 0.72);
+  --surface-subtle: #eff4fb;
+  --surface-elevated: #ffffff;
+
+  --accent-blue: #2563eb;
+  --accent-electric: #0ea5e9;
+  --accent-cyan: #06b6d4;
+  --accent-purple: #7c3aed;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(37, 99, 235, 0.28);
+  --border-glass: rgba(255, 255, 255, 0.75);
+
+  --shadow-card:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 2px 6px rgba(15, 23, 42, 0.03),
+    0 12px 28px -12px rgba(15, 23, 42, 0.08);
+  --shadow-card-hover:
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 14px 36px -12px rgba(37, 99, 235, 0.16),
+    0 4px 12px -4px rgba(14, 165, 233, 0.12);
+  --shadow-glow-blue: 0 0 0 1px rgba(37, 99, 235, 0.2), 0 10px 30px -10px rgba(37, 99, 235, 0.35);
+
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+  --scrollbar-thumb: rgba(100, 116, 139, 0.32);
+  --scrollbar-thumb-hover: rgba(37, 99, 235, 0.55);
+
+  --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 420ms;
 }
 
 .dark {
-  --surface-canvas: #060b19;
-  --surface-card: #0c142a;
-  --surface-subtle: #111c3a;
-  --border-subtle: rgba(148, 163, 184, 0.12);
-  --border-strong: rgba(148, 163, 184, 0.22);
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -8px rgba(0, 0, 0, 0.45);
-  --shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 10px 28px -8px rgba(11, 107, 255, 0.18);
-  --scrollbar-thumb: rgba(148, 163, 184, 0.25);
+  --bg-primary: #080d1c;
+  --bg-secondary: #0b1530;
+  --surface-canvas: #080d1c;
+  --surface-primary: rgba(16, 26, 48, 0.78);
+  --surface-secondary: #14223d;
+  --surface-card: rgba(16, 26, 48, 0.74);
+  --surface-glass: rgba(11, 21, 48, 0.68);
+  --surface-subtle: #14223d;
+  --surface-elevated: #14223d;
+
+  --accent-blue: #2563eb;
+  --accent-electric: #0ea5e9;
+  --accent-cyan: #22d3ee;
+  --accent-purple: #8b5cf6;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --border-subtle: rgba(38, 52, 77, 0.85);
+  --border-strong: rgba(14, 165, 233, 0.42);
+  --border-glass: rgba(148, 163, 184, 0.14);
+
+  --shadow-card:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 12px 34px -14px rgba(0, 0, 0, 0.62);
+  --shadow-card-hover:
+    0 1px 0 rgba(255, 255, 255, 0.09) inset,
+    0 16px 40px -14px rgba(14, 165, 233, 0.24),
+    0 0 0 1px rgba(34, 211, 238, 0.18);
+  --shadow-glow-blue: 0 0 0 1px rgba(14, 165, 233, 0.35), 0 12px 36px -10px rgba(37, 99, 235, 0.48);
+
+  --scrollbar-thumb: rgba(148, 163, 184, 0.24);
+  --scrollbar-thumb-hover: rgba(14, 165, 233, 0.55);
 }
 
+/* =====================================================================
+   BASE TYPOGRAPHY & GLOBAL SURFACES
+   ===================================================================== */
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--bg-primary);
   }
 
   body {
-    background-color: var(--surface-canvas);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    overflow-x: hidden;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(11, 107, 255, 0.07), transparent),
-      radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.14) 1px, transparent 0);
-    background-size: 100% 100%, 24px 24px;
+      radial-gradient(ellipse 75% 45% at 50% -18%, rgba(37, 99, 235, 0.08), transparent 65%),
+      radial-gradient(ellipse 50% 35% at 95% 20%, rgba(139, 92, 246, 0.05), transparent 65%),
+      radial-gradient(circle at 1px 1px, rgba(100, 116, 139, 0.11) 1px, transparent 0);
+    background-size: 100% 100%, 100% 100%, 28px 28px;
+    transition: background-color 260ms var(--ease-fluid), color 200ms var(--ease-fluid);
   }
 
   .dark body {
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(11, 107, 255, 0.14), transparent),
-      radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.08) 1px, transparent 0);
+      radial-gradient(ellipse 80% 50% at 25% -15%, rgba(37, 99, 235, 0.18), transparent 65%),
+      radial-gradient(ellipse 60% 45% at 90% 10%, rgba(139, 92, 246, 0.12), transparent 65%),
+      radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.07) 1px, transparent 0);
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   .dark h1, .dark h2, .dark h3, .dark .font-display {
-    letter-spacing: -0.005em;
+    letter-spacing: -0.008em;
   }
 
   .tabular-nums {
@@ -70,35 +151,388 @@
   }
 
   ::selection {
-    background-color: rgba(11, 107, 255, 0.2);
+    background-color: rgba(14, 165, 233, 0.28);
     color: inherit;
   }
 }
 
-/* Refined Card & Interactive Surface Utilities */
+/* =====================================================================
+   A. DYNAMIC AMBIENT BACKGROUNDS (GPU-ONLY, LIGHTWEIGHT)
+   ===================================================================== */
+@keyframes ambientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(3%, -2%, 0) scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+@keyframes ambientDriftAlt {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(-4%, 3%, 0) scale(1.08);
+    opacity: 0.8;
+  }
+}
+
+.ambient-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  will-change: transform, opacity;
+}
+
+.ambient-orb-primary {
+  top: -14%;
+  left: 16%;
+  width: min(46vw, 560px);
+  height: min(46vw, 560px);
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.16) 0%, rgba(14, 165, 233, 0.08) 45%, transparent 72%);
+  animation: ambientDrift 18s ease-in-out infinite;
+}
+
+.ambient-orb-secondary {
+  top: 22%;
+  right: -10%;
+  width: min(38vw, 480px);
+  height: min(38vw, 480px);
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, rgba(34, 211, 238, 0.06) 50%, transparent 74%);
+  animation: ambientDriftAlt 22s ease-in-out infinite;
+}
+
+.ambient-orb-tertiary {
+  bottom: -16%;
+  left: 28%;
+  width: min(40vw, 460px);
+  height: min(40vw, 460px);
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.1) 0%, transparent 70%);
+  animation: ambientDrift 26s ease-in-out infinite reverse;
+}
+
+.dark .ambient-orb-primary {
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.24) 0%, rgba(14, 165, 233, 0.11) 46%, transparent 72%);
+}
+
+.dark .ambient-orb-secondary {
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.18) 0%, rgba(34, 211, 238, 0.08) 52%, transparent 74%);
+}
+
+.dark .ambient-orb-tertiary {
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.11) 0%, transparent 70%);
+}
+
+/* Lighter mobile orbs for battery and FPS efficiency */
+@media (max-width: 768px) {
+  .ambient-orb {
+    filter: blur(48px);
+    animation: none;
+  }
+  .ambient-orb-tertiary {
+    display: none;
+  }
+}
+
+/* =====================================================================
+   B. GLASSMORPHISM SURFACES & NAVIGATION
+   ===================================================================== */
+.glass-nav {
+  background: var(--surface-glass);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-color: var(--border-subtle);
+}
+
+.glass-sidebar {
+  background:
+    radial-gradient(ellipse 100% 35% at 50% 0%, rgba(37, 99, 235, 0.22), transparent 70%),
+    linear-gradient(180deg, #0b1530 0%, #080d1c 100%);
+  border-right: 1px solid rgba(38, 52, 77, 0.8);
+}
+
+/* =====================================================================
+   C. ADVANCED CARD EFFECTS (SPOTLIGHT + GRADIENT BORDER + 3D LIFT)
+   ===================================================================== */
 .surface-card {
+  position: relative;
   background-color: var(--surface-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
   transition:
-    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    border-color var(--duration-base) var(--ease-fluid),
+    box-shadow var(--duration-base) var(--ease-fluid),
+    transform var(--duration-base) var(--ease-fluid),
+    background-color var(--duration-base) var(--ease-fluid);
+  contain: layout style;
+}
+
+/* Interactive cursor-tracked spotlight layer (uses --mx / --my CSS vars) */
+.surface-card-interactive {
+  overflow: hidden;
+  transform-style: preserve-3d;
+}
+
+.surface-card-interactive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 240ms var(--ease-fluid);
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(14, 165, 233, 0.14),
+    rgba(139, 92, 246, 0.06) 42%,
+    transparent 70%
+  );
+  z-index: 0;
+}
+
+.surface-card-interactive > * {
+  position: relative;
+  z-index: 1;
 }
 
 .surface-card-interactive:hover {
   border-color: var(--border-strong);
   box-shadow: var(--shadow-card-hover);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+
+.surface-card-interactive:hover::before {
+  opacity: 1;
+}
+
+/* Subtle animated gradient border accent for hero/featured cards */
+@keyframes borderShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.surface-card-glow {
+  border-color: rgba(14, 165, 233, 0.32);
+  box-shadow: var(--shadow-glow-blue);
+}
+
+/* Animated Futuristic Hero Mesh */
+@keyframes heroMeshShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
 }
 
 .hero-mesh {
-  background-color: #070c1c;
+  position: relative;
+  overflow: hidden;
+  background-color: #080d1c;
   background-image:
-    radial-gradient(at 88% 18%, rgba(56, 189, 248, 0.34) 0px, transparent 52%),
-    radial-gradient(at 15% 85%, rgba(11, 107, 255, 0.45) 0px, transparent 55%),
-    linear-gradient(120deg, #070c1c 0%, #0a1230 52%, #0957d4 100%);
-  box-shadow: 0 14px 34px -14px rgba(11, 107, 255, 0.42);
+    radial-gradient(at 88% 18%, rgba(34, 211, 238, 0.28) 0px, transparent 50%),
+    radial-gradient(at 14% 86%, rgba(37, 99, 235, 0.48) 0px, transparent 54%),
+    radial-gradient(at 62% 76%, rgba(139, 92, 246, 0.28) 0px, transparent 52%),
+    linear-gradient(125deg, #080d1c 0%, #0b1530 42%, #14223d 68%, #1d4ed8 100%);
+  background-size: 160% 160%;
+  animation: heroMeshShift 18s ease-in-out infinite;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.14) inset,
+    0 20px 44px -18px rgba(37, 99, 235, 0.5);
+}
+
+.hero-mesh::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 80% 70% at 75% 25%, #000 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 75% 25%, #000 0%, transparent 72%);
+}
+
+.hero-mesh > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* =====================================================================
+   D. TYPOGRAPHY, BUTTONS, LINKS & INTERACTION POLISH
+   ===================================================================== */
+.text-gradient-futuristic {
+  background-image: linear-gradient(120deg, #2563eb 0%, #0ea5e9 45%, #8b5cf6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .text-gradient-futuristic {
+  background-image: linear-gradient(120deg, #f8fafc 0%, #38bdf8 48%, #a78bfa 100%);
+}
+
+/* Animated hover underline for text links */
+.link-underline {
+  position: relative;
+}
+
+.link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 1.5px;
+  width: 100%;
+  background: linear-gradient(90deg, #0ea5e9, #8b5cf6);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 200ms var(--ease-fluid);
+}
+
+.link-underline:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Subtle glossy sweep on primary buttons */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.24),
+    transparent
+  );
+  transform: skewX(-18deg);
+  transition: left 480ms var(--ease-fluid);
+  pointer-events: none;
+}
+
+.btn-sheen:hover::after {
+  left: 140%;
+}
+
+/* Shimmer effect for progress bars & skeletons */
+@keyframes shimmerSlide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(148, 163, 184, 0.16);
+}
+
+.dark .skeleton-shimmer {
+  background-color: rgba(38, 52, 77, 0.55);
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+  animation: shimmerSlide 1.6s var(--ease-fluid) infinite;
+}
+
+.dark .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(56, 189, 248, 0.12) 50%,
+    transparent 100%
+  );
+}
+
+/* 3D Flip Card utility (used by Flashcards) */
+.perspective-1000 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Focus timer subtle pulse glow while running */
+@keyframes focusPulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.04);
+  }
+}
+
+.focus-ring-glow {
+  animation: focusPulse 3.6s ease-in-out infinite;
+}
+
+/* Subtle holographic sheen on unlocked completion certificate */
+.certificate-holo {
+  background-color: #080d1c;
+  background-image:
+    radial-gradient(at 15% 20%, rgba(14, 165, 233, 0.25) 0px, transparent 52%),
+    radial-gradient(at 85% 80%, rgba(139, 92, 246, 0.24) 0px, transparent 52%),
+    linear-gradient(135deg, #080d1c 0%, #0b1530 48%, #14223d 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.14) inset,
+    0 24px 52px -18px rgba(14, 165, 233, 0.32);
 }
 
 /* Subtle custom scrollbars */
@@ -121,10 +555,15 @@
   border-radius: 9999px;
 }
 
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/* Modal & Dropdown reveal keyframes */
 @keyframes modalReveal {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.99);
+    transform: translateY(8px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -133,30 +572,466 @@
 }
 
 .animate-modal-reveal {
-  animation: modalReveal 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modalReveal 200ms var(--ease-fluid) both;
 }
 
+@keyframes confettiFall {
+  0% {
+    opacity: 1;
+    transform: translate3d(var(--cx, 0px), -12px, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--cx, 0px) * 1.9), 260px, 0) rotate(var(--cr, 360deg)) scale(0.5);
+  }
+}
+
+.confetti-piece {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 80;
+  animation: confettiFall var(--cd, 1.8s) var(--ease-fluid) forwards;
+}
+
+/* =====================================================================
+   ACCESSIBILITY: REDUCED MOTION & PRINT
+   ===================================================================== */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+  .ambient-orb,
+  .hero-mesh,
+  .skeleton-shimmer::after,
+  .focus-ring-glow,
+  .animate-modal-reveal,
+  .confetti-piece {
+    animation: none !important;
+  }
   .surface-card,
   .surface-card-interactive:hover,
-  .animate-modal-reveal {
-    transition: none;
-    transform: none;
-    animation: none;
+  .btn-sheen::after,
+  .link-underline::after {
+    transition: none !important;
+    transform: none !important;
   }
 }
 
 @media print {
+  .ambient-layer {
+    display: none !important;
+  }
   body {
     background: #ffffff !important;
     background-image: none !important;
     color: #0f172a !important;
   }
   .surface-card {
+    background: #ffffff !important;
     box-shadow: none !important;
     border-color: #e2e8f0 !important;
+    backdrop-filter: none !important;
   }
 }
+
+/* =====================================================================
+   ULTRA FUTURISTIC 3D SPATIAL ENGINE (DEPTH, HOLO GLASS, BADGES, RINGS)
+   ===================================================================== */
+:root {
+  --depth-perspective: 1150px;
+  --depth-z-1: 10px;
+  --depth-z-2: 22px;
+  --depth-z-3: 38px;
+  --accent-violet: #7c3aed;
+  --accent-magenta: #d946ef;
+  --holo-rim: linear-gradient(
+    135deg,
+    rgba(34, 211, 238, 0.55) 0%,
+    rgba(37, 99, 235, 0.35) 38%,
+    rgba(139, 92, 246, 0.45) 72%,
+    rgba(217, 70, 239, 0.32) 100%
+  );
+}
+
+.dark {
+  --accent-violet: #8b5cf6;
+  --accent-magenta: #e879f9;
+  --holo-rim: linear-gradient(
+    135deg,
+    rgba(34, 211, 238, 0.65) 0%,
+    rgba(14, 165, 233, 0.32) 34%,
+    rgba(139, 92, 246, 0.55) 72%,
+    rgba(232, 121, 249, 0.38) 100%
+  );
+}
+
+.spatial-stage {
+  perspective: var(--depth-perspective);
+}
+
+.depth-layer-1 {
+  transform: translateZ(var(--depth-z-1));
+}
+
+.depth-layer-2 {
+  transform: translateZ(var(--depth-z-2));
+}
+
+.depth-layer-3 {
+  transform: translateZ(var(--depth-z-3));
+}
+
+/* Holographic Glassmorphism Surface */
+.holo-glass {
+  position: relative;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(239, 246, 255, 0.78) 100%
+  );
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(14, 165, 233, 0.24);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 -1px 0 rgba(139, 92, 246, 0.12) inset,
+    0 18px 40px -20px rgba(37, 99, 235, 0.22);
+}
+
+.dark .holo-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(16, 26, 48, 0.78) 0%,
+    rgba(11, 21, 48, 0.68) 60%,
+    rgba(20, 34, 61, 0.72) 100%
+  );
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.1) inset,
+    0 -1px 0 rgba(139, 92, 246, 0.2) inset,
+    0 20px 44px -18px rgba(0, 0, 0, 0.72),
+    0 0 28px -16px rgba(34, 211, 238, 0.35);
+}
+
+/* Interactive 3D Tilt Card with cursor lighting + neon edge rim */
+.card-3d-shell {
+  perspective: 1000px;
+}
+
+.card-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(var(--tz, 0px));
+  transition:
+    transform 220ms var(--ease-fluid),
+    box-shadow 260ms var(--ease-fluid),
+    border-color 220ms var(--ease-fluid);
+  will-change: transform;
+}
+
+.card-3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms var(--ease-fluid);
+  background: radial-gradient(
+    300px circle at var(--mx, 50%) var(--my, 50%),
+    var(--card-glow-color, rgba(34, 211, 238, 0.2)),
+    rgba(139, 92, 246, 0.08) 45%,
+    transparent 74%
+  );
+  z-index: 1;
+}
+
+.card-3d::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--holo-rim);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms var(--ease-fluid);
+  z-index: 2;
+}
+
+.card-3d > .card-3d-content {
+  position: relative;
+  z-index: 3;
+  transform: translateZ(16px);
+}
+
+.card-3d:hover::before {
+  opacity: 1;
+}
+
+.card-3d:hover::after {
+  opacity: 0.9;
+}
+
+.card-3d-glow-always::after {
+  opacity: 0.65;
+}
+
+/* Specular top edge sweep on 3D floating cards */
+.card-3d-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.card-3d-sheen::before {
+  content: "";
+  position: absolute;
+  top: -100%;
+  left: -100%;
+  width: 75%;
+  height: 300%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.09) 48%,
+    rgba(34, 211, 238, 0.14) 52%,
+    transparent 60%
+  );
+  transform: translateX(0);
+  transition: transform 650ms var(--ease-fluid);
+}
+
+.card-3d:hover .card-3d-sheen::before {
+  transform: translateX(300%);
+}
+
+/* Floating hero animations (GPU-only) */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes floatSlowAlt {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-1deg);
+  }
+  50% {
+    transform: translate3d(0, 6px, 0) rotate(1.2deg);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.8s ease-in-out infinite;
+}
+
+.animate-float-slow-alt {
+  animation: floatSlowAlt 7.2s ease-in-out infinite;
+}
+
+/* 3D Sidebar Elevation */
+.sidebar-3d-shell {
+  perspective: 900px;
+}
+
+.nav-3d-active {
+  transform: translateZ(10px) translateX(2px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.3) inset,
+    0 10px 26px -8px rgba(14, 165, 233, 0.65),
+    0 0 18px -6px rgba(139, 92, 246, 0.55);
+}
+
+/* 3D Metallic Achievement Badges */
+@keyframes medalSpinSlow {
+  0%, 100% {
+    transform: perspective(600px) rotateY(-8deg) rotateX(4deg);
+  }
+  50% {
+    transform: perspective(600px) rotateY(8deg) rotateX(-3deg);
+  }
+}
+
+.badge-3d-medal {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 380ms var(--ease-fluid), box-shadow 300ms var(--ease-fluid);
+}
+
+.badge-3d-unlocked {
+  animation: medalSpinSlow 6.5s ease-in-out infinite;
+}
+
+.group:hover .badge-3d-medal {
+  animation: none;
+  transform: perspective(600px) rotateY(16deg) rotateX(8deg) scale(1.08);
+}
+
+.badge-3d-gold {
+  background: radial-gradient(circle at 30% 25%, #fef08a 0%, #f59e0b 45%, #92400e 100%);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.55) inset,
+    0 -3px 6px rgba(120, 53, 15, 0.6) inset,
+    0 12px 24px -8px rgba(245, 158, 11, 0.55);
+}
+
+.badge-3d-cyan {
+  background: radial-gradient(circle at 30% 25%, #cffafe 0%, #0ea5e9 48%, #1e3a8a 100%);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.55) inset,
+    0 -3px 6px rgba(30, 58, 138, 0.65) inset,
+    0 12px 24px -8px rgba(14, 165, 233, 0.6);
+}
+
+.badge-3d-emerald {
+  background: radial-gradient(circle at 30% 25%, #bbf7d0 0%, #10b981 48%, #064e3b 100%);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.55) inset,
+    0 -3px 6px rgba(6, 78, 59, 0.65) inset,
+    0 12px 24px -8px rgba(16, 185, 129, 0.55);
+}
+
+.badge-3d-violet {
+  background: radial-gradient(circle at 30% 25%, #f5d0fe 0%, #8b5cf6 48%, #3b0764 100%);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.55) inset,
+    0 -3px 6px rgba(59, 7, 100, 0.65) inset,
+    0 12px 24px -8px rgba(139, 92, 246, 0.6);
+}
+
+.badge-3d-locked {
+  background: radial-gradient(circle at 30% 25%, #475569 0%, #1e293b 55%, #0f172a 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.14) inset,
+    0 -2px 4px rgba(2, 6, 23, 0.7) inset;
+}
+
+/* 3D XP Crystal Emblem */
+.xp-crystal-3d {
+  background: linear-gradient(140deg, #22d3ee 0%, #2563eb 48%, #8b5cf6 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 -2px 6px rgba(30, 27, 75, 0.55) inset,
+    0 10px 22px -6px rgba(14, 165, 233, 0.55);
+}
+
+/* 3D Streak Flame Animation */
+@keyframes flameFlicker {
+  0%, 100% {
+    transform: translateY(0) scale(1, 1) rotate(-1.5deg);
+    filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.55));
+  }
+  50% {
+    transform: translateY(-2px) scale(1.06, 1.1) rotate(1.5deg);
+    filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.8));
+  }
+}
+
+.flame-3d-active {
+  animation: flameFlicker 2.1s ease-in-out infinite;
+}
+
+/* 3D Orbital Halo around Progress Rings */
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ring-orbit-spin {
+  animation: orbitSpin 16s linear infinite;
+}
+
+.ring-orbit-spin-rev {
+  animation: orbitSpin 22s linear infinite reverse;
+}
+
+/* Hero Holographic Grid Depth Floor */
+.hero-mesh-3d {
+  position: relative;
+  overflow: hidden;
+  background-color: #060b18;
+  background-image:
+    radial-gradient(at 80% 16%, rgba(34, 211, 238, 0.3) 0px, transparent 50%),
+    radial-gradient(at 92% 78%, rgba(217, 70, 239, 0.2) 0px, transparent 48%),
+    radial-gradient(at 14% 88%, rgba(37, 99, 235, 0.52) 0px, transparent 54%),
+    radial-gradient(at 56% 74%, rgba(139, 92, 246, 0.3) 0px, transparent 54%),
+    linear-gradient(130deg, #060b18 0%, #0b1530 40%, #14223d 68%, #1e3a8a 100%);
+  background-size: 160% 160%;
+  animation: heroMeshShift 18s ease-in-out infinite;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.16) inset,
+    0 0 0 1px rgba(34, 211, 238, 0.22),
+    0 24px 60px -20px rgba(14, 165, 233, 0.48),
+    0 14px 40px -20px rgba(139, 92, 246, 0.4);
+}
+
+.hero-mesh-3d::before {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -45%;
+  height: 90%;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(139, 92, 246, 0.14) 1px, transparent 1px);
+  background-size: 46px 46px;
+  transform: perspective(500px) rotateX(68deg);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, transparent 80%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, transparent 80%);
+}
+
+/* Mobile & Reduced Motion 3D optimizations */
+@media (max-width: 768px) {
+  .card-3d {
+    transform: none !important;
+    will-change: auto;
+  }
+  .card-3d > .card-3d-content {
+    transform: none;
+  }
+  .badge-3d-unlocked {
+    animation: none;
+  }
+  .hero-mesh-3d::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-3d,
+  .badge-3d-unlocked,
+  .flame-3d-active,
+  .ring-orbit-spin,
+  .ring-orbit-spin-rev,
+  .animate-float-slow,
+  .animate-float-slow-alt,
+  .hero-mesh-3d {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+

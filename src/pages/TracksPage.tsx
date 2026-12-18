@@ -36,8 +36,10 @@ export function TracksPage({onNavigate}: {onNavigate?: (route: NavRoute) => void
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h1 className="font-display text-2xl font-bold">Select Course · 9 Learning Tracks</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="font-display text-2xl font-bold">
+            <span className="text-gradient-futuristic">Select Course · 9 Learning Tracks</span>
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
             Choose Web Development, Data Analytics, Machine Learning, or any specialized 90-day curriculum.
           </p>
         </div>
@@ -58,7 +60,7 @@ export function TracksPage({onNavigate}: {onNavigate?: (route: NavRoute) => void
               aria-label="Select active learning curriculum"
             >
               {TRACKS.map((tr) => (
-                <option key={tr.id} value={tr.id}>
+                <option key={tr.id} value={tr.id} className="bg-white text-slate-900 dark:bg-[#0B1530] dark:text-white">
                   {tr.name}
                 </option>
               ))}
@@ -66,7 +68,7 @@ export function TracksPage({onNavigate}: {onNavigate?: (route: NavRoute) => void
           </div>
           {onNavigate && (
             <Button type="button" variant="outline" onClick={() => onNavigate('settings')}>
-              <Settings className="h-4 w-4 text-electric-500" />
+              <Settings className="h-4 w-4 text-[#0EA5E9]" />
               <span>Course Settings</span>
             </Button>
           )}
@@ -74,7 +76,7 @@ export function TracksPage({onNavigate}: {onNavigate?: (route: NavRoute) => void
       </div>
 
       {switchBanner && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 animate-modal-reveal">
           {switchBanner}
         </div>
       )}
@@ -85,36 +87,56 @@ export function TracksPage({onNavigate}: {onNavigate?: (route: NavRoute) => void
           const isViewing = previewTrack === track.id;
           const isSwitchingThis = switchingId === track.id;
           return (
-            <div
-              key={track.id}
-              onClick={() => setPreviewTrack(track.id)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setPreviewTrack(track.id);
-                }
-              }}
-              className={cn(
-                'flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-5 text-left transition-all dark:bg-slate-900',
-                isViewing
-                  ? 'border-electric-500 ring-2 ring-electric-500/20'
-                  : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700',
-              )}
-            >
+            <div key={track.id} className="card-3d-shell">
+              <div
+                onClick={() => setPreviewTrack(track.id)}
+                onMouseMove={(e) => {
+                  if (window.innerWidth < 768) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = e.clientX - rect.left;
+                  const y = e.clientY - rect.top;
+                  const px = x / Math.max(1, rect.width) - 0.5;
+                  const py = y / Math.max(1, rect.height) - 0.5;
+                  e.currentTarget.style.setProperty('--mx', `${x}px`);
+                  e.currentTarget.style.setProperty('--my', `${y}px`);
+                  e.currentTarget.style.setProperty('--rx', `${(-py * 9).toFixed(2)}deg`);
+                  e.currentTarget.style.setProperty('--ry', `${(px * 9).toFixed(2)}deg`);
+                  e.currentTarget.style.setProperty('--tz', '10px');
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.setProperty('--rx', '0deg');
+                  e.currentTarget.style.setProperty('--ry', '0deg');
+                  e.currentTarget.style.setProperty('--tz', '0px');
+                }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setPreviewTrack(track.id);
+                  }
+                }}
+                className={cn(
+                  'card-3d holo-glass flex h-full cursor-pointer flex-col justify-between rounded-2xl p-5 text-left',
+                  isViewing && 'card-3d-glow-always ring-1 ring-[#22D3EE]/60',
+                )}
+              >
+                <div className="card-3d-sheen" aria-hidden="true" />
+                <div className="card-3d-content flex h-full flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <Compass className="h-5 w-5 text-electric-500" />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB]/20 to-[#22D3EE]/20 text-[#2563EB] dark:text-[#22D3EE]">
+                    <Compass className="h-4.5 w-4.5" />
+                  </div>
                   {isActive && <StatusLabel tone="success">Active Course</StatusLabel>}
                 </div>
                 <h2 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
                   {track.name}
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">{track.tagline}</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-[#94A3B8]">{track.tagline}</p>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-[#26344D]/70">
                 <span className="text-[11px] font-medium text-slate-400">
                   {isViewing ? 'Viewing syllabus' : 'Click to preview'}
                 </span>
@@ -131,6 +153,8 @@ export function TracksPage({onNavigate}: {onNavigate?: (route: NavRoute) => void
                     {isSwitchingThis ? 'Selecting...' : 'Select Course'}
                   </Button>
                 )}
+                </div>
+              </div>
               </div>
             </div>
           );

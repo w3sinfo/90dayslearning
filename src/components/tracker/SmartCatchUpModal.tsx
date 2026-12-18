@@ -119,18 +119,21 @@ export function SmartCatchUpModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#080d1c]/70 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Smart Catch-Up and Auto-Rescheduler"
     >
-      <Card className="animate-modal-reveal flex max-h-[90vh] w-full max-w-3xl flex-col gap-4 overflow-hidden p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 pb-3 dark:border-slate-800">
+      <Card
+        glow
+        className="animate-modal-reveal flex max-h-[90vh] w-full max-w-3xl flex-col gap-4 overflow-hidden p-5 sm:p-6"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 pb-3 dark:border-[#26344D]">
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-electric-500">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#0EA5E9] dark:text-[#22D3EE]">
               <CalendarSync className="h-4 w-4" /> Smart Catch-Up &amp; Auto-Rescheduler
             </p>
-            <h2 className="mt-0.5 font-display text-lg font-bold">
+            <h2 className="mt-0.5 font-display text-lg font-bold text-slate-900 dark:text-[#F8FAFC]">
               Rebalance Your Upcoming 90-Day Schedule
             </h2>
           </div>
@@ -138,7 +141,7 @@ export function SmartCatchUpModal({
             type="button"
             onClick={onClose}
             aria-label="Close catch-up planner"
-            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 dark:hover:bg-[#14223D]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -146,23 +149,23 @@ export function SmartCatchUpModal({
 
         {/* Snapshot Row */}
         <div className="grid grid-cols-3 gap-3 text-center">
-          <div className="rounded-xl border border-slate-200/80 p-2.5 dark:border-slate-800">
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 dark:border-[#26344D] dark:bg-[#0B1530]/75">
             <p className="font-mono text-lg font-bold text-rose-500 tabular-nums">
               {analysis.missedDays.length}
             </p>
-            <p className="text-[11px] text-slate-500">Missed / Unlogged Days</p>
+            <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">Missed / Unlogged Days</p>
           </div>
-          <div className="rounded-xl border border-slate-200/80 p-2.5 dark:border-slate-800">
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 dark:border-[#26344D] dark:bg-[#0B1530]/75">
             <p className="font-mono text-lg font-bold text-amber-500 tabular-nums">
               {analysis.partialDays.length}
             </p>
-            <p className="text-[11px] text-slate-500">Partial Days</p>
+            <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">Partial Days</p>
           </div>
-          <div className="rounded-xl border border-slate-200/80 p-2.5 dark:border-slate-800">
-            <p className="font-mono text-lg font-bold text-electric-500 tabular-nums">
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 dark:border-[#26344D] dark:bg-[#0B1530]/75">
+            <p className="font-mono text-lg font-bold text-[#0EA5E9] tabular-nums dark:text-[#22D3EE]">
               {analysis.lowQuizDays.length}
             </p>
-            <p className="text-[11px] text-slate-500">Quizzes &lt;75% to Review</p>
+            <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">Quizzes &lt;75% to Review</p>
           </div>
         </div>
 

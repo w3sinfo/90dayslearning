@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import {MotionConfig} from 'motion/react';
 import {ErrorBoundary} from '@/components/ErrorBoundary';
 import {AppShell, NavRoute} from '@/components/layout/AppShell';
 import {Skeleton} from '@/components/ui/primitives';
@@ -31,15 +32,30 @@ function CommandCenterRouter({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl space-y-6 p-6 lg:p-10">
-        <Skeleton className="h-40 w-full" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
+      <div className="relative min-h-screen overflow-hidden">
+        <div className="ambient-layer" aria-hidden="true">
+          <div className="ambient-orb ambient-orb-primary" />
+          <div className="ambient-orb ambient-orb-secondary" />
         </div>
-        <Skeleton className="h-72 w-full" />
+        <div className="relative z-10 mx-auto max-w-6xl space-y-6 p-6 lg:p-10">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] via-[#0EA5E9] to-[#8B5CF6] font-display text-base font-extrabold text-white shadow-lg shadow-blue-500/25">
+              90
+            </div>
+            <div className="space-y-1.5">
+              <Skeleton className="h-4 w-44" />
+              <Skeleton className="h-3 w-28" />
+            </div>
+          </div>
+          <Skeleton className="h-44 w-full rounded-2xl" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Skeleton className="h-28 rounded-2xl" />
+            <Skeleton className="h-28 rounded-2xl" />
+            <Skeleton className="h-28 rounded-2xl" />
+            <Skeleton className="h-28 rounded-2xl" />
+          </div>
+          <Skeleton className="h-72 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -102,14 +118,16 @@ export default function App() {
   };
 
   return (
-    <ErrorBoundary>
-      {publicPortfolioUid ? (
-        <PublicPortfolioPage uid={publicPortfolioUid} onExitPublicView={exitPublicPortfolio} />
-      ) : (
-        <AuthProvider>
-          <CommandCenterRouter onPreviewPortfolio={openPublicPortfolio} />
-        </AuthProvider>
-      )}
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        {publicPortfolioUid ? (
+          <PublicPortfolioPage uid={publicPortfolioUid} onExitPublicView={exitPublicPortfolio} />
+        ) : (
+          <AuthProvider>
+            <CommandCenterRouter onPreviewPortfolio={openPublicPortfolio} />
+          </AuthProvider>
+        )}
+      </ErrorBoundary>
+    </MotionConfig>
   );
 }

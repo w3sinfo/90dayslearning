@@ -120,14 +120,14 @@ export function StreakFreezeCard({targetDay, compact = false}: StreakFreezeCardP
   };
 
   return (
-    <Card className="space-y-4">
+    <Card interactive className="holo-glass space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-sky-500/12 p-2.5 text-sky-600 dark:text-sky-400">
+          <div className="rounded-xl border border-cyan-400/35 bg-gradient-to-br from-[#0EA5E9]/28 to-[#22D3EE]/18 p-2.5 text-[#0284C7] shadow-[0_8px_20px_-6px_rgba(34,211,238,0.45)] dark:text-[#67E8F9]">
             <Snowflake className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-medium text-slate-500 dark:text-[#94A3B8]">
               Streak Freeze Inventory
             </p>
             <div className="flex items-baseline gap-2">
@@ -152,7 +152,7 @@ export function StreakFreezeCard({targetDay, compact = false}: StreakFreezeCardP
       </p>
 
       {/* Milestone Progress */}
-      <div className="space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+      <div className="space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-[#26344D] dark:bg-[#0B1530]/70">
         <div className="flex items-center justify-between text-xs tabular-nums">
           <span className="font-medium text-slate-600 dark:text-slate-300">
             7-Day Streak Milestone Reward

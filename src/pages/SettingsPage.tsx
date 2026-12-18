@@ -128,17 +128,19 @@ export function SettingsPage({onNavigate}: {onNavigate?: (route: NavRoute) => vo
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold">Profile & Settings</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="font-display text-2xl font-bold">
+          <span className="text-gradient-futuristic">Profile &amp; Settings</span>
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
           Switch your 90-day course curriculum, manage profile details, set daily goals, and customize language or theme.
         </p>
       </div>
 
       {/* Course Selection & Curriculum Overview */}
-      <Card className="space-y-4 border-electric-500/25">
+      <Card glow className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-electric-500/15 text-electric-500">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB]/20 to-[#22D3EE]/20 text-[#2563EB] dark:text-[#22D3EE]">
               <GraduationCap className="h-5 w-5" />
             </div>
             <div>

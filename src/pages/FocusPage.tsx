@@ -259,23 +259,25 @@ export function FocusPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold">Pomodoro Focus Studio</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="font-display text-2xl font-bold">
+            <span className="text-gradient-futuristic">Pomodoro Focus Studio</span>
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
             Completed focus blocks automatically credit minutes and XP to your 90-day tracker.
           </p>
         </div>
 
         {/* Preset Selector */}
-        <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200/80 bg-white/80 p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200/80 bg-white/80 p-1 dark:border-[#26344D] dark:bg-[#101A30]/80">
           {(Object.keys(PRESETS) as PresetId[]).map((pId) => (
             <button
               key={pId}
               type="button"
               onClick={() => switchPreset(pId)}
               className={cn(
-                'min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap',
+                'min-h-[36px] cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap',
                 preset === pId
-                  ? 'bg-electric-500 text-white'
+                  ? 'bg-gradient-to-r from-[#2563EB] to-[#0EA5E9] text-white shadow-sm shadow-blue-500/25'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white',
               )}
             >
@@ -286,8 +288,8 @@ export function FocusPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="flex flex-col items-center space-y-6 p-6 text-center sm:p-8">
-          <div className="flex flex-wrap justify-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        <Card glow={running} className="flex flex-col items-center space-y-6 p-6 text-center sm:p-8">
+          <div className="flex flex-wrap justify-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-[#0B1530] dark:border dark:border-[#26344D]/80">
             {(
               [
                 ['focus', `Focus ${Math.round(PRESETS[preset].durations.focus / 60)}m`],
@@ -299,10 +301,10 @@ export function FocusPage() {
                 key={m}
                 onClick={() => switchMode(m)}
                 className={cn(
-                  'min-h-[40px] rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap',
+                  'min-h-[40px] cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap',
                   mode === m
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300',
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-[#14223D] dark:text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white',
                 )}
               >
                 {label}
@@ -310,16 +312,75 @@ export function FocusPage() {
             ))}
           </div>
 
-          {/* Radial Progress Timer Ring */}
-          <div className="relative flex h-60 w-60 items-center justify-center">
-            <svg className="h-full w-full -rotate-90" viewBox="0 0 240 240" aria-hidden="true">
+          {/* 3D Depth Progress Timer Ring with Orbital Holographic Ticks */}
+          <div className="spatial-stage relative flex h-68 w-68 items-center justify-center">
+            {running && (
+              <div
+                aria-hidden="true"
+                className={cn(
+                  'focus-ring-glow absolute inset-3 rounded-full blur-2xl',
+                  mode === 'focus'
+                    ? 'bg-gradient-to-tr from-[#2563EB]/50 via-[#22D3EE]/38 to-[#C084FC]/38'
+                    : 'bg-gradient-to-tr from-emerald-500/45 to-teal-400/30',
+                )}
+              />
+            )}
+            <svg
+              className={cn(
+                'pointer-events-none absolute inset-0 h-full w-full opacity-55',
+                running && 'ring-orbit-spin',
+              )}
+              viewBox="0 0 240 240"
+              aria-hidden="true"
+            >
+              <circle
+                cx="120"
+                cy="120"
+                r="116"
+                fill="none"
+                stroke={mode === 'focus' ? '#22D3EE' : '#34D399'}
+                strokeWidth="1.2"
+                strokeDasharray="3 9"
+                strokeLinecap="round"
+              />
+            </svg>
+            <svg
+              className={cn(
+                'pointer-events-none absolute inset-3 h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] opacity-35',
+                running && 'ring-orbit-spin-rev',
+              )}
+              viewBox="0 0 240 240"
+              aria-hidden="true"
+            >
+              <circle
+                cx="120"
+                cy="120"
+                r="102"
+                fill="none"
+                stroke={mode === 'focus' ? '#A855F7' : '#10B981'}
+                strokeWidth="1"
+                strokeDasharray="12 18"
+              />
+            </svg>
+            <svg
+              className="relative z-10 h-64 w-64 -rotate-90 drop-shadow-[0_0_16px_rgba(34,211,238,0.35)]"
+              viewBox="0 0 240 240"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="focusRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={mode === 'focus' ? '#22D3EE' : '#34D399'} />
+                  <stop offset="55%" stopColor={mode === 'focus' ? '#0EA5E9' : '#10B981'} />
+                  <stop offset="100%" stopColor={mode === 'focus' ? '#A855F7' : '#059669'} />
+                </linearGradient>
+              </defs>
               <circle
                 cx="120"
                 cy="120"
                 r={ringRadius}
                 fill="none"
                 strokeWidth="10"
-                className="stroke-slate-200/80 dark:stroke-slate-800"
+                className="stroke-slate-200/80 dark:stroke-[#14223D]"
               />
               <circle
                 cx="120"
@@ -328,15 +389,13 @@ export function FocusPage() {
                 fill="none"
                 strokeWidth="10"
                 strokeLinecap="round"
+                stroke="url(#focusRingGrad)"
                 strokeDasharray={ringCircumference}
                 strokeDashoffset={ringOffset}
-                className={cn(
-                  'transition-[stroke-dashoffset] duration-700 ease-out',
-                  mode === 'focus' ? 'stroke-electric-500' : 'stroke-emerald-500',
-                )}
+                className="transition-[stroke-dashoffset] duration-700 ease-out"
               />
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <div className="depth-layer-2 absolute inset-0 z-10 flex flex-col items-center justify-center">
               <span className="text-xs font-medium text-slate-400">
                 {mode === 'focus' ? 'Deep Focus' : 'Recovery Break'}
               </span>

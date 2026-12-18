@@ -146,12 +146,14 @@ export function FlashcardsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold">Spaced Repetition Flashcards</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="font-display text-2xl font-bold">
+            <span className="text-gradient-futuristic">Spaced Repetition Flashcards</span>
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
             Active recall powered by SM-2 revision intervals · Space to flip, 1/2/3 to rate.
           </p>
         </div>
-        <p className="font-mono text-xs font-semibold text-electric-500 tabular-nums">
+        <p className="font-mono text-xs font-semibold text-[#2563EB] dark:text-[#22D3EE] tabular-nums">
           {dueCards.length} Due Today · {flashcards.length} Total Cards
         </p>
       </div>
@@ -160,30 +162,52 @@ export function FlashcardsPage() {
         <Card className="flex flex-col justify-between space-y-5 p-6 lg:col-span-2">
           {activeCard ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                <span className="font-semibold text-electric-500">{activeCard.topic}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#94A3B8]">
+                <span className="font-semibold text-[#2563EB] dark:text-[#22D3EE]">{activeCard.topic}</span>
                 <span className="font-mono tabular-nums">
                   Interval {activeCard.interval}d · Ease {activeCard.easeFactor} · Reviews{' '}
                   {activeCard.reviewCount}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-6 text-center dark:border-slate-800 dark:bg-slate-950/60">
-                <p className="text-xs font-medium text-slate-400">Question</p>
-                <p className="mt-2 font-display text-xl font-bold text-slate-900 dark:text-white">
-                  {activeCard.question}
-                </p>
+              {/* 3D Flip Card */}
+              <div
+                className="perspective-1000 cursor-pointer"
+                onClick={() => setShowAnswer((s) => !s)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setShowAnswer((s) => !s);
+                  }
+                }}
+                aria-label="Flip flashcard to toggle question and answer"
+              >
+                <div
+                  className={`preserve-3d relative min-h-[210px] w-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    showAnswer ? 'rotate-y-180' : ''
+                  }`}
+                >
+                  {/* Front (Question) */}
+                  <div className="backface-hidden flex min-h-[210px] w-full flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50/85 p-6 text-center dark:border-[#26344D] dark:bg-[#0B1530]/80">
+                    <p className="text-xs font-semibold text-[#0EA5E9]">Question</p>
+                    <p className="mt-2.5 font-display text-xl font-bold text-slate-900 dark:text-white">
+                      {activeCard.question}
+                    </p>
+                    <p className="mt-4 text-[11px] text-slate-400">Click card or press Space to flip</p>
+                  </div>
 
-                {showAnswer && (
-                  <div className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-700">
-                    <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {/* Back (Answer) */}
+                  <div className="backface-hidden rotate-y-180 absolute inset-0 flex min-h-[210px] w-full flex-col items-center justify-center rounded-2xl border border-[#22D3EE]/35 bg-gradient-to-br from-emerald-500/5 via-sky-500/5 to-purple-500/5 p-6 text-center dark:border-[#22D3EE]/35 dark:bg-[#14223D]">
+                    <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                       Answer
                     </p>
-                    <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed text-slate-700 dark:text-slate-200">
+                    <p className="mt-2.5 max-h-[140px] overflow-y-auto whitespace-pre-wrap text-base leading-relaxed text-slate-700 dark:text-slate-100">
                       {activeCard.answer}
                     </p>
                   </div>
-                )}
+                </div>
               </div>
 
               <div className="flex flex-wrap justify-center gap-3">
